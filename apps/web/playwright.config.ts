@@ -6,6 +6,7 @@ export default defineConfig({
   retries: 1,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
+    viewport: { width: 1440, height: 900 },
     trace: "on-first-retry",
   },
   webServer: process.env.PLAYWRIGHT_SKIP_SERVER

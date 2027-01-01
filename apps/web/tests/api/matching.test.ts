@@ -45,7 +45,7 @@ describe("matching API persistence", () => {
     const user = await makeUser(`rest-${Date.now()}@test.local`, 1_000_000);
     const result = await submitOrder({
       userId: user.id,
-      symbol: "MSFT",
+      symbol: "TCS",
       side: "BUY",
       type: "LIMIT",
       tif: "GTC",
@@ -63,13 +63,13 @@ describe("matching API persistence", () => {
     const seller = await makeUser(`sell-${Date.now()}@test.local`, 1_000_000);
     const buyer = await makeUser(`buy-${Date.now()}@test.local`, 1_000_000);
     await prisma.position.upsert({
-      where: { userId_symbol: { userId: seller.id, symbol: "NVDA" } },
+      where: { userId_symbol: { userId: seller.id, symbol: "INFY" } },
       update: { quantity: 10, reservedQty: 0, avgCost: 12000 },
-      create: { userId: seller.id, symbol: "NVDA", quantity: 10, avgCost: 12000 },
+      create: { userId: seller.id, symbol: "INFY", quantity: 10, avgCost: 12000 },
     });
     await submitOrder({
       userId: seller.id,
-      symbol: "NVDA",
+      symbol: "INFY",
       side: "SELL",
       type: "LIMIT",
       tif: "GTC",
@@ -78,7 +78,7 @@ describe("matching API persistence", () => {
     });
     const fill = await submitOrder({
       userId: buyer.id,
-      symbol: "NVDA",
+      symbol: "INFY",
       side: "BUY",
       type: "LIMIT",
       tif: "GTC",
@@ -87,7 +87,7 @@ describe("matching API persistence", () => {
     });
     expect(fill.order.status).toBe("FILLED");
     const buyerPos = await prisma.position.findUniqueOrThrow({
-      where: { userId_symbol: { userId: buyer.id, symbol: "NVDA" } },
+      where: { userId_symbol: { userId: buyer.id, symbol: "INFY" } },
     });
     expect(buyerPos.quantity).toBe(4);
     const buyerWallet = await prisma.wallet.findUniqueOrThrow({ where: { userId: buyer.id } });
@@ -98,7 +98,7 @@ describe("matching API persistence", () => {
     const user = await makeUser(`cxl-${Date.now()}@test.local`, 500_000);
     const placed = await submitOrder({
       userId: user.id,
-      symbol: "TSLA",
+      symbol: "SBIN",
       side: "BUY",
       type: "LIMIT",
       tif: "GTC",
@@ -116,7 +116,7 @@ describe("matching API persistence", () => {
     const key = `idem-${user.id}`;
     const a = await submitOrder({
       userId: user.id,
-      symbol: "AAPL",
+      symbol: "RELIANCE",
       side: "BUY",
       type: "LIMIT",
       tif: "GTC",
@@ -126,7 +126,7 @@ describe("matching API persistence", () => {
     });
     const b = await submitOrder({
       userId: user.id,
-      symbol: "AAPL",
+      symbol: "RELIANCE",
       side: "BUY",
       type: "LIMIT",
       tif: "GTC",

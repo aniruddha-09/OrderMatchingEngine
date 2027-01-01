@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  name             String
+  theme            String   @default("dark")
+  defaultOrderType String   @default("LIMIT")
+  confirmOrders    Boolean  @default(true)
+  onboarded        Boolean  @default(false)
+  startingCash     Int      @default(10000000)
+  favoriteSymbols  String[] @default([])
+  isDemo           Boolean  @default(false)
+  isSystem         Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  wallet     Wallet?
+  positions  Position[]
+  orders     Order[]
+  ledger     LedgerEntry[]
+  fills      Fill[]
+  equity     EquityPoint[]
+  journal    JournalNote[]
+}
+
+model Wallet {
+  userId       String @id
+  cash         Int
+  reservedCash Int    @default(0)
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Position {
+  id           String @id @default(cuid())
+  userId       String
+  symbol       String
+  quantity     Int    @default(0)
+  reservedQty  Int    @default(0)
+  avgCost      Int    @default(0)
+  realizedPnl  Int    @default(0)
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, symbol])
+}
+
+model Instrument {
+  symbol         String  @id
+  name           String
+  currency       String
+  tickSize       Int
+  lotSize        Int
+  referencePrice Int
+  lastPrice      Int
+  prevClose      Int
+  volume         Int     @default(0)
+  halted         Boolean @default(false)
+}
+
+model Order {
+  id              String   @id
+  userId          String
+  symbol          String
+  side            String
+  type            String
+  tif             String
+  price           Int?
+  stopPrice       Int?
+  quantity        Int
+  remaining       Int
+  filled          Int      @default(0)
+  status          String
+  reservedCash    Int      @default(0)
+  reservedQty     Int      @default(0)
+  idempotencyKey  String?
+  rejectReason    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([symbol, status])
+  @@index([userId, createdAt])
+}
+
+model Trade {
+  id           String   @id
+  symbol       String
+  price        Int
+  quantity     Int
+  makerOrderId String
+  takerOrderId String
+  makerUserId  String
+  takerUserId  String
+  sequence     Int
+  createdAt    DateTime @default(now())
+
+  @@index([symbol, createdAt])
+}
+
+model Fill {
+  id        String   @id @default(cuid())
+  userId    String
+  tradeId   String
+  orderId   String
+  symbol    String
+  side      String
+  price     Int
+  quantity  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model LedgerEntry {
+  id        String   @id @default(cuid())
+  txId      String
+  userId    String
+  account   String
+  symbol    String?
+  debit     Int      @default(0)
+  credit    Int      @default(0)
+  refType   String
+  refId     String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([txId])
+}
+
+model BookState {
+  symbol    String   @id
+  sequence  Int
+  lastPrice Int?
+  snapshot  Json
+  updatedAt DateTime @updatedAt
+}
+
+model EngineEvent {
+  id        String   @id @default(cuid())
+  symbol    String
+  sequence  Int
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@unique([symbol, sequence])
+  @@index([createdAt])
+}
+
+model EquityPoint {
+  id        String   @id @default(cuid())
+  userId    String
+  equity    Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model JournalNote {
+  id        String   @id @default(cuid())
+  userId    String
+  symbol    String?
+  body      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+}
+
+model MakerState {
+  id          String   @id @default("global")
+  lastRunAt   DateTime @default(now())
+  prices      Json
+}

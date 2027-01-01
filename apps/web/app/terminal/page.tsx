@@ -397,12 +397,12 @@ function Empty({ title, body }: { title: string; body: string }) {
 
 function Stepper({ label, value, step, onChange }: { label: string; value: number; step: number; onChange: (v: number) => void }) {
   return (
-    <label className="block text-xs muted">{label}
+    <div className="block text-xs muted">{label}
       <div className="mt-1 flex border rounded" style={{ borderColor: "var(--line)" }}>
-        <button type="button" className="px-2" onClick={() => onChange(Number((value - step).toFixed(2)))}>−</button>
+        <button type="button" className="px-2" aria-label={`Decrease ${label}`} onClick={() => onChange(Number((value - step).toFixed(2)))}>−</button>
         <input aria-label={label} type="number" step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full bg-transparent px-2 py-1 num text-center" />
-        <button type="button" className="px-2" onClick={() => onChange(Number((value + step).toFixed(2)))}>+</button>
+        <button type="button" className="px-2" aria-label={`Increase ${label}`} onClick={() => onChange(Number((value + step).toFixed(2)))}>+</button>
       </div>
-    </label>
+    </div>
   );
 }

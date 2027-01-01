@@ -163,9 +163,10 @@ async function main() {
 
   const demoEquity = await prisma.equityPoint.count({ where: { userId: demo.id } });
   if (demoEquity === 0) {
-    let equity = 25_000_000;
-    for (let i = 40; i >= 0; i -= 1) {
-      equity += Math.round((Math.random() - 0.45) * 18000);
+    let equity = 25_000_000 + 40 * 18850 + 25 * 13410;
+    for (let i = 14 * 24; i >= 0; i -= 1) {
+      const wave = Math.round(Math.sin(i / 7) * 18000);
+      equity += Math.round((Math.random() - 0.48) * 9000) + Math.round(wave * 0.04);
       await prisma.equityPoint.create({
         data: { userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) },
       });

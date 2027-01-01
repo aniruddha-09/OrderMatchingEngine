@@ -14,6 +14,9 @@ export default function StatsPage() {
 
   if (!data) return <Shell><div className="p-6 h-40 skel" /></Shell>;
 
+  const maxHist = Math.max(1, ...(data.histogram ?? []).map((b: any) => b.count));
+  const maxThru = Math.max(1, ...(data.throughput ?? []).map((b: any) => b.trades));
+
   return (
     <Shell>
       <div className="p-4 space-y-4">
@@ -23,6 +26,30 @@ export default function StatsPage() {
           <Card label="Trades last minute" value={String(data.tradesLastMinute)} />
           <Card label="Event gap p50 / p99" value={`${data.p50} / ${data.p99} ms`} />
           <Card label="Sequence" value={String(data.sequence)} />
+        </div>
+        <div className="grid lg:grid-cols-2 gap-3">
+          <div className="panel p-3">
+            <div className="text-xs muted mb-3">Latency histogram</div>
+            <div className="flex items-end gap-2 h-36">
+              {(data.histogram ?? []).map((b: any) => (
+                <div key={b.label} className="flex-1 flex flex-col items-center gap-1">
+                  <div className="w-full bg-[var(--accent)] rounded-t" style={{ height: `${(b.count / maxHist) * 100}%` }} />
+                  <div className="text-[10px] muted num">{b.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="panel p-3">
+            <div className="text-xs muted mb-3">Throughput over time</div>
+            <div className="flex items-end gap-1 h-36">
+              {(data.throughput ?? []).map((b: any) => (
+                <div key={b.t} className="flex-1 flex flex-col items-center gap-1">
+                  <div className="w-full bg-bid/80 rounded-t" style={{ height: `${(b.trades / maxThru) * 100}%`, background: "rgba(34,197,94,0.7)" }} />
+                  <div className="text-[10px] muted num">{b.t}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
         <div className="panel overflow-auto">
           <table className="w-full text-xs">

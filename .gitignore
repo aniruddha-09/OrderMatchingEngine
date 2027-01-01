@@ -17,3 +17,4 @@ blob-report
 apps/web/prisma/*.db
 apps/gateway/data
 .vercel
+*.tsbuildinfo

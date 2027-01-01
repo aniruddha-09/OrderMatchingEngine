@@ -68,7 +68,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="ml-auto hidden md:flex items-center gap-3 text-xs">
           <MarketClock />
-          <span className="muted hidden lg:inline">{data?.user?.email}</span>
+          <span className="muted hidden xl:inline pl-2 border-l" style={{ borderColor: "var(--line)" }}>{data?.user?.email}</span>
           <button className="px-2 py-1 border rounded" style={{ borderColor: "var(--line)" }} onClick={toggleTheme}>
             {theme === "dark" ? "Light" : "Dark"}
           </button>

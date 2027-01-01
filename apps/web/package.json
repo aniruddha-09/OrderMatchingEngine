@@ -1,0 +1,45 @@
+{
+  "name": "@ome/web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter @ome/engine build && next dev --port 3000",
+    "build": "pnpm --filter @ome/engine build && next build",
+    "start": "next start --port 3000",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "test:api": "DATABASE_URL=${DATABASE_URL:-postgresql://ome:ome@127.0.0.1:5432/ome_test} vitest run --config vitest.api.config.ts",
+    "test:e2e": "playwright test",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy",
+    "seed": "tsx prisma/seed.ts",
+    "vercel-build": "cd ../../packages/engine && pnpm build && cd ../../apps/web && prisma generate && prisma migrate deploy && tsx prisma/seed.ts && next build"
+  },
+  "dependencies": {
+    "@ome/engine": "workspace:*",
+    "@prisma/client": "^6.16.0",
+    "bcryptjs": "^3.0.2",
+    "lightweight-charts": "^5.0.8",
+    "next": "^15.5.0",
+    "next-auth": "^4.24.11",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "recharts": "^3.2.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "prisma": "^6.16.0",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

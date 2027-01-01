@@ -19,7 +19,7 @@ test("signup and onboarding", async ({ page }) => {
   await page.getByLabel("Display name").fill("E2E Trader");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Enter exchange" }).click();
+  await page.getByRole("button", { name: "Enter terminal" }).click();
   await expect(page.getByText("Watchlist")).toBeVisible({ timeout: 15000 });
 });
 

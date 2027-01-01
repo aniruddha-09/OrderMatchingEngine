@@ -31,7 +31,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen grid lg:grid-cols-2">
       <div className="hidden lg:flex flex-col justify-between p-10 border-r" style={{ borderColor: "var(--line)", background: "var(--panel)" }}>
         <div>
-          <div className="text-sm tracking-[0.2em] muted">OME EXCHANGE</div>
+          <div className="text-sm font-semibold">OrderMatchingEngine</div>
           <h1 className="text-4xl font-semibold mt-6 leading-tight">Fund a paper book.<br />Trade a live ladder.</h1>
           <p className="muted mt-4 max-w-md">
             Three short steps open a personal account: profile, starting cash, and the symbols you want on the watchlist.
@@ -91,7 +91,7 @@ export default function OnboardingPage() {
             {step < 3 ? (
               <button className="px-4 py-2 bg-[var(--accent)] text-white text-sm" onClick={() => setStep((s) => s + 1)}>Continue</button>
             ) : (
-              <button className="px-4 py-2 bg-[var(--accent)] text-white text-sm" onClick={finish}>Enter exchange</button>
+              <button className="px-4 py-2 bg-[var(--accent)] text-white text-sm" onClick={finish}>Enter terminal</button>
             )}
           </div>
         </div>

@@ -24,12 +24,10 @@ async function upsertUser(opts: {
   const user = await prisma.user.upsert({
     where: { email: opts.email },
     update: {
-      passwordHash,
       name: opts.name,
       isDemo: Boolean(opts.demo),
       isSystem: Boolean(opts.system),
       onboarded: opts.onboarded ?? true,
-      startingCash: opts.cash,
     },
     create: {
       email: opts.email,
@@ -69,10 +67,7 @@ async function upsertUser(opts: {
 
 async function seedHistory(symbol: string, last: number, tick: number) {
   const existing = await prisma.trade.count({ where: { symbol } });
-  if (existing >= 800) return;
-  if (existing > 0) {
-    await prisma.trade.deleteMany({ where: { symbol, id: { startsWith: "seed_" } } });
-  }
+  if (existing > 0) return;
   const now = Date.now();
   let price = last;
   let seq = 0;
@@ -128,7 +123,7 @@ async function main() {
 
   const maker = await upsertUser({
     email: MAKER_EMAIL,
-    password: `mm-${Date.now()}`,
+    password: "maker-system-account",
     name: "Simulated Market Maker",
     cash: 1_500_000_000,
     system: true,
@@ -140,7 +135,7 @@ async function main() {
   for (const meta of SYMBOLS) {
     await prisma.position.upsert({
       where: { userId_symbol: { userId: maker.id, symbol: meta.symbol } },
-      update: { quantity: 80_000 },
+      update: {},
       create: { userId: maker.id, symbol: meta.symbol, quantity: 80_000, avgCost: meta.referencePrice },
     });
   }
@@ -153,28 +148,15 @@ async function main() {
     cash: demoCash,
     demo: true,
   });
-  await prisma.wallet.update({
-    where: { userId: demo.id },
-    data: { cash: demoCash, reservedCash: 0 },
-  });
-  await prisma.user.update({
-    where: { id: demo.id },
-    data: { startingCash: demoCash, favoriteSymbols: ["RELIANCE", "TCS", "INFY"] },
-  });
-
-  await prisma.position.deleteMany({
-    where: { userId: demo.id, symbol: { notIn: ["RELIANCE", "TCS"] } },
-  });
-  await prisma.position.upsert({
-    where: { userId_symbol: { userId: demo.id, symbol: "RELIANCE" } },
-    update: { quantity: 40, avgCost: 140000, reservedQty: 0 },
-    create: { userId: demo.id, symbol: "RELIANCE", quantity: 40, avgCost: 140000 },
-  });
-  await prisma.position.upsert({
-    where: { userId_symbol: { userId: demo.id, symbol: "TCS" } },
-    update: { quantity: 12, avgCost: 378000, reservedQty: 0 },
-    create: { userId: demo.id, symbol: "TCS", quantity: 12, avgCost: 378000 },
-  });
+  const demoPositions = await prisma.position.count({ where: { userId: demo.id } });
+  if (demoPositions === 0) {
+    await prisma.position.create({
+      data: { userId: demo.id, symbol: "RELIANCE", quantity: 40, avgCost: 140000 },
+    });
+    await prisma.position.create({
+      data: { userId: demo.id, symbol: "TCS", quantity: 12, avgCost: 378000 },
+    });
+  }
 
   const liveSymbols = SYMBOLS.map((s) => s.symbol);
   await prisma.instrument.deleteMany({ where: { symbol: { notIn: liveSymbols } } });
@@ -182,14 +164,16 @@ async function main() {
   await prisma.bookState.deleteMany({ where: { symbol: { notIn: liveSymbols } } });
   await prisma.engineEvent.deleteMany({ where: { symbol: { notIn: liveSymbols } } });
 
-  await prisma.equityPoint.deleteMany({ where: { userId: demo.id } });
-  let equity = demoCash + 40 * 140000 + 12 * 378000;
-  for (let i = 14 * 24; i >= 0; i -= 1) {
-    const wave = Math.round(Math.sin(i / 7) * 180_000);
-    equity += Math.round((Math.random() - 0.48) * 40_000) + Math.round(wave * 0.04);
-    await prisma.equityPoint.create({
-      data: { userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) },
-    });
+  const demoEquity = await prisma.equityPoint.count({ where: { userId: demo.id } });
+  if (demoEquity === 0) {
+    let equity = demoCash + 40 * 140000 + 12 * 378000;
+    for (let i = 14 * 24; i >= 0; i -= 1) {
+      const wave = Math.round(Math.sin(i / 7) * 180_000);
+      equity += Math.round((Math.random() - 0.48) * 40_000) + Math.round(wave * 0.04);
+      await prisma.equityPoint.create({
+        data: { userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) },
+      });
+    }
   }
 
   await prisma.makerState.upsert({

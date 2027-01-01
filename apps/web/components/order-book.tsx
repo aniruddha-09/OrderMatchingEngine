@@ -20,7 +20,7 @@ export function OrderBookLadder({
   const bestBid = bids[0]?.price;
   const bestAsk = asks[0]?.price;
   const spread = bestBid && bestAsk ? bestAsk - bestBid : null;
-  const rows = 6;
+  const rows = 5;
   const nearBids = clipLadder(bids, bestBid, "bid").slice(0, rows);
   const nearAsks = clipLadder(asks, bestAsk, "ask").slice(0, rows);
   const bidCum = cumulative(nearBids);
@@ -94,7 +94,7 @@ function Row({
 }) {
   const width = `${Math.max(4, (level.cum / max) * 100)}%`;
   return (
-    <div className="relative grid grid-cols-4 px-2 py-[3px] num">
+    <div className="relative grid grid-cols-4 px-2 py-[2px] num">
       <div
         className="absolute inset-y-0 right-0"
         style={{ width, background: side === "bid" ? "rgba(14,203,129,0.16)" : "rgba(246,70,93,0.16)" }}

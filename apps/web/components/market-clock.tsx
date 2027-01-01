@@ -18,7 +18,7 @@ export function MarketClock() {
     <div className="hidden md:flex items-center gap-2 text-[11px]" title="Simulated market trades 24x7. Session label follows NSE hours in IST.">
       <span className={`num ${tone}`}>{session.label}</span>
       <span className="num muted">{session.clock}</span>
-      <span className="muted">Simulated · 24x7</span>
+      <span className="muted">24x7 sim</span>
     </div>
   );
 }

@@ -243,7 +243,7 @@ export default function TerminalPage() {
           <div className="flex-1 min-h-0">
             {loading ? <div className="h-full skel" /> : <CandleChart candles={candles} light={themeLight} sma={sma} ema={ema} vwap={vwap} />}
           </div>
-          <div className="h-36 border-t" style={{ borderColor: "var(--line)" }}>
+          <div className="h-40 border-t" style={{ borderColor: "var(--line)" }}>
             <DepthChart symbol={symbol} bids={bids} asks={asks} />
           </div>
         </section>
@@ -253,7 +253,7 @@ export default function TerminalPage() {
             <div className="px-2 py-1 text-xs muted border-b" style={{ borderColor: "var(--line)" }}>Market depth · top 5</div>
             <OrderBookLadder symbol={symbol} bids={bids} asks={asks} />
           </div>
-          <div className="panel border-r-0 p-3 space-y-2 shrink-0 rounded-none">
+          <div className="panel border-r-0 p-2 space-y-1.5 shrink-0 rounded-none">
             <div className="grid grid-cols-2 gap-1">
               <button onClick={() => setSide("BUY")} className={`py-1 text-sm rounded ${side === "BUY" ? "bg-bid text-black" : "muted"}`}>Buy</button>
               <button onClick={() => setSide("SELL")} className={`py-1 text-sm rounded ${side === "SELL" ? "bg-ask text-white" : "muted"}`}>Sell</button>

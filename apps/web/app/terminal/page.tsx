@@ -199,7 +199,7 @@ export default function TerminalPage() {
             {loading ? <div className="h-full skel" /> : <CandleChart candles={candles} light={themeLight} />}
           </div>
           <div className="h-36 border-t" style={{ borderColor: "var(--line)" }}>
-            <DepthChart bids={bids} asks={asks} />
+            <DepthChart symbol={symbol} bids={bids} asks={asks} />
           </div>
         </section>
 

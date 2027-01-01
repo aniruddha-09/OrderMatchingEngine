@@ -30,11 +30,11 @@ export function CandleChart({ candles, light = false }: { candles: Candle[]; lig
       height: ref.current.clientHeight,
     });
     const series = chart.addSeries(CandlestickSeries, {
-      upColor: "#0ecb81",
-      downColor: "#f6465d",
+      upColor: "#22c55e",
+      downColor: "#ef4444",
       borderVisible: false,
-      wickUpColor: "#0ecb81",
-      wickDownColor: "#f6465d",
+      wickUpColor: "#22c55e",
+      wickDownColor: "#ef4444",
     }) as ISeriesApi<"Candlestick">;
     const volume = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
@@ -75,7 +75,7 @@ export function CandleChart({ candles, light = false }: { candles: Candle[]; lig
       candles.map((c) => ({
         time: c.time as never,
         value: c.volume,
-        color: c.close >= c.open ? "rgba(14,203,129,0.4)" : "rgba(246,70,93,0.4)",
+        color: c.close >= c.open ? "rgba(34,197,94,0.35)" : "rgba(239,68,68,0.35)",
       })),
     );
   }, [candles, light]);

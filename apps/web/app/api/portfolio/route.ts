@@ -19,7 +19,10 @@ export async function GET() {
         const px = last[p.symbol]?.lastPrice ?? p.avgCost;
         const marketValue = p.quantity * px;
         const unrealized = (px - p.avgCost) * p.quantity;
-        return { ...p, lastPrice: px, marketValue, unrealized, name: last[p.symbol]?.name ?? p.symbol };
+        const prevClose = last[p.symbol]?.prevClose ?? px;
+        const dayChange = (px - prevClose) * p.quantity;
+        const invested = p.avgCost * p.quantity;
+        return { ...p, lastPrice: px, prevClose, marketValue, unrealized, dayChange, invested, name: last[p.symbol]?.name ?? p.symbol };
       });
     const cash = wallet?.cash ?? 0;
     const reserved = wallet?.reservedCash ?? 0;

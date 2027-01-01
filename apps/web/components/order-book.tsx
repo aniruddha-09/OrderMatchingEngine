@@ -20,7 +20,7 @@ export function OrderBookLadder({
   const bestBid = bids[0]?.price;
   const bestAsk = asks[0]?.price;
   const spread = bestBid && bestAsk ? bestAsk - bestBid : null;
-  const rows = 10;
+  const rows = 6;
   const nearBids = clipLadder(bids, bestBid, "bid").slice(0, rows);
   const nearAsks = clipLadder(asks, bestAsk, "ask").slice(0, rows);
   const bidCum = cumulative(nearBids);

@@ -204,7 +204,7 @@ export default function TerminalPage() {
         </section>
 
         <aside className="flex flex-col min-h-0">
-          <div className="flex-1 min-h-0 panel border-t-0 border-r-0">
+          <div className="flex-1 min-h-[280px] panel border-t-0 border-r-0 overflow-hidden">
             <div className="px-2 py-1 text-xs muted border-b" style={{ borderColor: "var(--line)" }}>Order book</div>
             <OrderBookLadder symbol={symbol} bids={bids} asks={asks} />
           </div>

@@ -60,6 +60,10 @@ describe("matching API persistence", () => {
   });
 
   it("fills a crossing order and updates both wallets", async () => {
+    await prisma.bookState.deleteMany({ where: { symbol: "INFY" } });
+    await prisma.engineEvent.deleteMany({ where: { symbol: "INFY" } });
+    await prisma.order.deleteMany({ where: { symbol: "INFY" } });
+    await prisma.trade.deleteMany({ where: { symbol: "INFY", makerOrderId: { not: "seed" } } });
     const seller = await makeUser(`sell-${Date.now()}@test.local`, 1_000_000);
     const buyer = await makeUser(`buy-${Date.now()}@test.local`, 1_000_000);
     await prisma.position.upsert({

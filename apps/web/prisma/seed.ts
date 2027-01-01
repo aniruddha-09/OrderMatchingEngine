@@ -72,6 +72,18 @@ async function seedHistory(symbol: string, last: number, tick: number) {
   let price = last;
   let seq = 0;
   let volume = 0;
+  const rows: Array<{
+    id: string;
+    symbol: string;
+    price: number;
+    quantity: number;
+    makerOrderId: string;
+    takerOrderId: string;
+    makerUserId: string;
+    takerUserId: string;
+    sequence: number;
+    createdAt: Date;
+  }> = [];
   for (let i = 240; i >= 1; i -= 1) {
     const prints = 6 + (i % 5);
     for (let p = 0; p < prints; p += 1) {
@@ -80,22 +92,21 @@ async function seedHistory(symbol: string, last: number, tick: number) {
       const qty = 2 + Math.floor(Math.random() * 22);
       seq += 1;
       volume += qty;
-      await prisma.trade.create({
-        data: {
-          id: `seed_${symbol}_${i}_${p}`,
-          symbol,
-          price,
-          quantity: qty,
-          makerOrderId: "seed",
-          takerOrderId: "seed",
-          makerUserId: "seed",
-          takerUserId: "seed",
-          sequence: seq,
-          createdAt: new Date(now - i * 60_000 + p * 7_000),
-        },
+      rows.push({
+        id: `seed_${symbol}_${i}_${p}`,
+        symbol,
+        price,
+        quantity: qty,
+        makerOrderId: "seed",
+        takerOrderId: "seed",
+        makerUserId: "seed",
+        takerUserId: "seed",
+        sequence: seq,
+        createdAt: new Date(now - i * 60_000 + p * 7_000),
       });
     }
   }
+  await prisma.trade.createMany({ data: rows });
   await prisma.instrument.update({
     where: { symbol },
     data: { lastPrice: price, volume },
@@ -167,13 +178,13 @@ async function main() {
   const demoEquity = await prisma.equityPoint.count({ where: { userId: demo.id } });
   if (demoEquity === 0) {
     let equity = demoCash + 40 * 140000 + 12 * 378000;
+    const points: Array<{ userId: string; equity: number; createdAt: Date }> = [];
     for (let i = 14 * 24; i >= 0; i -= 1) {
       const wave = Math.round(Math.sin(i / 7) * 180_000);
       equity += Math.round((Math.random() - 0.48) * 40_000) + Math.round(wave * 0.04);
-      await prisma.equityPoint.create({
-        data: { userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) },
-      });
+      points.push({ userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) });
     }
+    await prisma.equityPoint.createMany({ data: points });
   }
 
   await prisma.makerState.upsert({

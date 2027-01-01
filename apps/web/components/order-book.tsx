@@ -26,6 +26,9 @@ export function OrderBookLadder({
   const bidCum = cumulative(nearBids);
   const askCum = cumulative(nearAsks);
   const max = Math.max(1, bidCum.at(-1)?.cum ?? 0, askCum.at(-1)?.cum ?? 0);
+  const bidTop = bidCum.at(-1)?.cum ?? 0;
+  const askTop = askCum.at(-1)?.cum ?? 0;
+  const pressure = bidTop + askTop === 0 ? 50 : Math.round((bidTop / (bidTop + askTop)) * 100);
 
   return (
     <div className="h-full flex flex-col text-xs">
@@ -49,6 +52,16 @@ export function OrderBookLadder({
         {nearBids.length === 0 && nearAsks.length === 0 && (
           <div className="p-4 muted">Book is empty. Market makers refresh on load.</div>
         )}
+      </div>
+      <div className="px-2 py-2 border-t space-y-1" style={{ borderColor: "var(--line)" }}>
+        <div className="flex justify-between num">
+          <span className="bid">Bid {bidTop}</span>
+          <span className="ask">Ask {askTop}</span>
+        </div>
+        <div className="h-1.5 rounded overflow-hidden flex" title="Buy versus sell pressure on the visible ladder">
+          <div className="bg-bid" style={{ width: `${pressure}%` }} />
+          <div className="bg-ask" style={{ width: `${100 - pressure}%` }} />
+        </div>
       </div>
     </div>
   );

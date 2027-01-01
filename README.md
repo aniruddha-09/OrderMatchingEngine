@@ -68,7 +68,7 @@ Measured on the development VM with `pnpm bench` after a 5,000-order warmup:
 | In-process engine | 100,000 | 197,929 orders/sec | 0.0028 ms | 0.0093 ms |
 | Gateway in-memory loop | 50,000 | 286,869 orders/sec | — | — |
 
-The gateway figure is the matching loop only, without socket serialization. Re-run `pnpm bench` and `pnpm bench:gateway` on the target machine for local numbers.
+The gateway figure is the matching loop only, without socket serialization. Re-run `pnpm bench` and `pnpm bench:gateway` on the target machine for local numbers. The gateway also exposes `GET /health` and `GET /book/:symbol` for process checks.
 
 ## Stack
 

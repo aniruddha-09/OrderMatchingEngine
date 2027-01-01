@@ -15,7 +15,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const body = (await req.json()) as { symbol?: string };
-  const symbol = body.symbol ?? "AAPL";
+  const symbol = body.symbol ?? "RELIANCE";
   const rows = await prisma.engineEvent.findMany({
     where: { symbol },
     orderBy: { sequence: "asc" },

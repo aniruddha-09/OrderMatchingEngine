@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const symbol = (url.searchParams.get("symbol") ?? "AAPL").toUpperCase();
+  const symbol = (url.searchParams.get("symbol") ?? "RELIANCE").toUpperCase();
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   const encoder = new TextEncoder();

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Shell } from "@/components/shell";
 
 export default function EventsPage() {
-  const [symbol, setSymbol] = useState("AAPL");
+  const [symbol, setSymbol] = useState("RELIANCE");
   const [events, setEvents] = useState<any[]>([]);
   const [replay, setReplay] = useState<any>(null);
 
@@ -30,7 +30,7 @@ export default function EventsPage() {
         <div className="flex items-center gap-2">
           <h1 className="text-lg font-semibold">Event log</h1>
           <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="bg-transparent border px-2 py-1 text-sm" style={{ borderColor: "var(--line)" }}>
-            {["AAPL", "MSFT", "NVDA", "TSLA", "INFY", "RELIANCE"].map((s) => <option key={s}>{s}</option>)}
+            {["RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "SBIN", "BHARTIARTL", "ITC"].map((s) => <option key={s}>{s}</option>)}
           </select>
           <button onClick={runReplay} className="px-3 py-1 text-sm bg-[var(--accent)] text-white">Replay book</button>
         </div>

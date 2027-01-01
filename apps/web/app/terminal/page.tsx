@@ -33,7 +33,7 @@ interface OrderRow {
 
 export default function TerminalPage() {
   const toast = useToast();
-  const [symbol, setSymbol] = useState("AAPL");
+  const [symbol, setSymbol] = useState("RELIANCE");
   const [interval, setCandleInterval] = useState("1m");
   const [markets, setMarkets] = useState<MarketRow[]>([]);
   const [bids, setBids] = useState<Level[]>([]);

@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+
+async function loginDemo(page: import("@playwright/test").Page) {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Enter terminal" }).click();
+  await page.waitForURL(/\/(terminal|onboarding)/, { timeout: 15000 });
+  await expect(page.getByText("Order book")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Cash")).toBeVisible();
+}
+
+test("signup and onboarding", async ({ page }) => {
+  const email = `e2e-${Date.now()}@example.com`;
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill("E2E Trader");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("Password1");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Onboarding")).toBeVisible({ timeout: 15000 });
+  await page.getByLabel("Display name").fill("E2E Trader");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Enter exchange" }).click();
+  await expect(page.getByText("Watchlist")).toBeVisible({ timeout: 15000 });
+});
+
+test("demo terminal loads", async ({ page }) => {
+  await loginDemo(page);
+  await expect(page.getByText("AAPL").first()).toBeVisible();
+});
+
+test("place a resting limit order", async ({ page }) => {
+  await loginDemo(page);
+  await page.locator("select").first().selectOption("LIMIT");
+  await page.getByLabel("Price").fill("150.00");
+  await page.getByLabel("Quantity").fill("1");
+  await page.getByRole("button", { name: "BUY AAPL" }).click();
+  await expect(page.getByText("NEW").first()).toBeVisible({ timeout: 15000 });
+});
+
+test("crossing order fills and updates portfolio", async ({ page }) => {
+  await loginDemo(page);
+  await page.locator("select").first().selectOption("MARKET");
+  await page.getByLabel("Quantity").fill("1");
+  await page.getByRole("button", { name: "BUY AAPL" }).click();
+  await page.goto("/portfolio");
+  await expect(page.getByText("Equity", { exact: true })).toBeVisible();
+  await expect(page.getByText("AAPL")).toBeVisible();
+});
+
+test("cancel an order", async ({ page }) => {
+  await loginDemo(page);
+  await page.locator("select").first().selectOption("LIMIT");
+  await page.getByLabel("Price").fill("149.00");
+  await page.getByLabel("Quantity").fill("1");
+  await page.getByRole("button", { name: "BUY AAPL" }).click();
+  await expect(page.getByRole("button", { name: "Cancel" }).first()).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: "Cancel" }).first().click();
+  await expect(page.getByText("Order cancelled")).toBeVisible();
+});

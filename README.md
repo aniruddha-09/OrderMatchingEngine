@@ -1,17 +1,17 @@
 # OrderMatchingEngine
 
-A simulated multi-symbol exchange with a price-time priority matching engine, reserved balances, double-entry settlement, and a broker-style trading terminal. Instruments are synthetic. No real securities are listed or traded.
+A simulated NSE-style venue with a price-time priority matching engine, reserved rupee balances, double-entry settlement, and a broker-style trading terminal. Instruments are synthetic. No real securities are listed or traded.
 
 ![Terminal dark](docs/screenshots/terminal-dark.png)
 
 ## Features
 
 - Limit, market, stop, and stop-limit orders with GTC, IOC, FOK, and post-only
-- Integer ticks and lots, partial fills, cancel, and amend
+- Integer ticks of ₹0.05, partial fills, cancel, and amend
 - Self-trade prevention and stop triggers on last trade price
 - Sequenced event stream, snapshots, and deterministic replay
 - Personal paper accounts with onboarding, settings, reset, and delete
-- Isolated demo account and simulated market makers on six symbols
+- Isolated demo account and simulated market makers on eight NSE symbols
 - Cash and share reservation, atomic settlement, average cost, and P&L
 - Live book, candles, depth, tape, portfolio, journal, and engine stats
 - Serverless matching serialized per symbol with a Postgres advisory lock
@@ -19,17 +19,21 @@ A simulated multi-symbol exchange with a price-time priority matching engine, re
 
 ## Screenshots
 
-| Terminal light | Order book and depth |
+| Landing | Order ticket |
 | --- | --- |
-| ![Terminal light](docs/screenshots/terminal-light.png) | ![Order book and depth](docs/screenshots/orderbook-depth.png) |
+| ![Landing](docs/screenshots/landing.png) | ![Order ticket](docs/screenshots/order-ticket.png) |
 
-| Portfolio | Market overview |
+| Terminal light | Portfolio |
 | --- | --- |
-| ![Portfolio](docs/screenshots/portfolio.png) | ![Market overview](docs/screenshots/market-overview.png) |
+| ![Terminal light](docs/screenshots/terminal-light.png) | ![Portfolio](docs/screenshots/portfolio.png) |
 
-| Engine stats | Onboarding |
+| Markets | Engine stats |
 | --- | --- |
-| ![Engine stats](docs/screenshots/engine-stats.png) | ![Onboarding](docs/screenshots/onboarding.png) |
+| ![Markets](docs/screenshots/markets.png) | ![Engine stats](docs/screenshots/engine-stats.png) |
+
+| Onboarding | |
+| --- | --- |
+| ![Onboarding](docs/screenshots/onboarding.png) | |
 
 ## Architecture
 
@@ -53,7 +57,7 @@ Each symbol has a bid skip list ordered high to low and an ask skip list ordered
 
 Price-time priority is strict: better prices trade first, and equal prices trade in arrival order. A size decrease keeps queue position. A price change or size increase removes the order and re-enters it at the back of the new level.
 
-All prices and quantities are integers in minor units. The engine rejects ticks and lots that do not match the instrument. After every command the book is uncrossed.
+All prices and quantities are integers in paise. The engine rejects ticks and lots that do not match the instrument. After every command the book is uncrossed.
 
 Events carry monotonically increasing sequence numbers: accepted, rejected, trade, book delta, cancelled, triggered, and amended. Replaying the log rebuilds the same resting book. Snapshots capture skip-list order, FIFO order, stops, last price, and sequence counters.
 
@@ -123,4 +127,4 @@ pnpm --filter @ome/web test:e2e
 - Email: `demo@ordermatchingengine.app`
 - Password: `Demo@1234`
 
-The seed writes demo and system rows only. New accounts start empty until onboarding credits the chosen paper balance.
+The seed writes demo and system rows only. New accounts start empty until onboarding credits the chosen paper balance in rupees. The default virtual cash is ₹10,00,000.

@@ -380,16 +380,34 @@ async function loadEngine(
   const bookRow = await tx.bookState.findUnique({ where: { symbol } });
   if (bookRow) {
     engine.restore(bookRow.snapshot as unknown as EngineSnapshot);
-    return engine;
+  } else {
+    const events = await tx.engineEvent.findMany({
+      where: { symbol },
+      orderBy: { sequence: "asc" },
+    });
+    if (events.length > 0) {
+      engine.replay(events.map((row) => row.payload as EngineEvent));
+    }
   }
-  const events = await tx.engineEvent.findMany({
-    where: { symbol },
-    orderBy: { sequence: "asc" },
-  });
-  if (events.length > 0) {
-    engine.replay(events.map((row) => row.payload as EngineEvent));
-  }
+  await alignEngineCursors(tx, engine, symbol);
   return engine;
+}
+
+async function alignEngineCursors(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  engine: MatchingEngine,
+  symbol: string,
+) {
+  const [eventMax, tradeMax] = await Promise.all([
+    tx.engineEvent.aggregate({ where: { symbol }, _max: { sequence: true } }),
+    tx.trade.aggregate({ where: { symbol }, _max: { sequence: true } }),
+  ]);
+  const snap = engine.snapshot();
+  const sequence = Math.max(snap.sequence, eventMax._max.sequence ?? 0);
+  const tradeSeq = Math.max(snap.tradeSeq, tradeMax._max.sequence ?? 0);
+  if (sequence !== snap.sequence || tradeSeq !== snap.tradeSeq) {
+    engine.restore({ ...snap, sequence, tradeSeq });
+  }
 }
 
 async function persistEvents(

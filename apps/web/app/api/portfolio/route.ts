@@ -9,7 +9,7 @@ export async function GET() {
       prisma.wallet.findUnique({ where: { userId } }),
       prisma.position.findMany({ where: { userId } }),
       prisma.instrument.findMany(),
-      prisma.equityPoint.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, take: 200 }),
+      prisma.equityPoint.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, take: 500 }),
       prisma.fill.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 100 }),
     ]);
     const last = Object.fromEntries(instruments.map((i) => [i.symbol, i]));

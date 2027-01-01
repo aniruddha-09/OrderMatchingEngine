@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { maybeRefreshMakers } from "@/lib/makers";
 
 export async function GET() {
-  void maybeRefreshMakers();
+  after(() => maybeRefreshMakers());
   const instruments = await prisma.instrument.findMany({ orderBy: { symbol: "asc" } });
   const rows = await Promise.all(
     instruments.map(async (instrument) => {

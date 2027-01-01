@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { requireUserId } from "@/lib/session";
 import { orderSchema } from "@/lib/order-schema";
 import { hitRateLimit } from "@/lib/rate-limit";
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid order", details: parsed.error.flatten() }, { status: 400 });
     }
-    void maybeRefreshMakers();
+    after(() => maybeRefreshMakers(parsed.data.symbol));
     const result = await submitOrder({ userId, ...parsed.data });
     return NextResponse.json(result);
   } catch (err) {

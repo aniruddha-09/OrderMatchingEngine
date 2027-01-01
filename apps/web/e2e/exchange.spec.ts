@@ -31,7 +31,7 @@ test("demo terminal loads", async ({ page }) => {
 test("place a resting limit order", async ({ page }) => {
   await loginDemo(page);
   await page.locator("select").first().selectOption("LIMIT");
-  await page.getByLabel("Price").fill("150.00");
+  await page.getByLabel("Price").fill("180.00");
   await page.getByLabel("Quantity").fill("1");
   await page.getByRole("button", { name: "BUY AAPL" }).click();
   await expect(page.getByText("NEW").first()).toBeVisible({ timeout: 15000 });
@@ -43,14 +43,14 @@ test("crossing order fills and updates portfolio", async ({ page }) => {
   await page.getByLabel("Quantity").fill("1");
   await page.getByRole("button", { name: "BUY AAPL" }).click();
   await page.goto("/portfolio");
-  await expect(page.getByText("Equity", { exact: true })).toBeVisible();
-  await expect(page.getByText("AAPL")).toBeVisible();
+  await expect(page.getByText("Equity curve")).toBeVisible();
+  await expect(page.getByText("AAPL").first()).toBeVisible();
 });
 
 test("cancel an order", async ({ page }) => {
   await loginDemo(page);
   await page.locator("select").first().selectOption("LIMIT");
-  await page.getByLabel("Price").fill("149.00");
+  await page.getByLabel("Price").fill("179.00");
   await page.getByLabel("Quantity").fill("1");
   await page.getByRole("button", { name: "BUY AAPL" }).click();
   await expect(page.getByRole("button", { name: "Cancel" }).first()).toBeVisible({ timeout: 15000 });

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { Sparkline } from "@/components/sparkline";
-import { formatPrice } from "@/lib/symbols";
+import { formatPrice, formatQty } from "@/lib/symbols";
+import { SectorTreemap } from "@/components/sector-treemap";
 
 export default function MarketsPage() {
   const [data, setData] = useState<any>(null);
@@ -24,8 +25,9 @@ export default function MarketsPage() {
         <div className="grid lg:grid-cols-3 gap-3">
           <Board title="Top gainers" rows={data.gainers} />
           <Board title="Top losers" rows={data.losers} />
-          <Board title="Volume" rows={data.volume} volume />
+          <Board title="Volume leaders" rows={data.volume} volume />
         </div>
+        <SectorTreemap rows={data.markets} />
         <div className="panel overflow-auto">
           <table className="w-full text-xs">
             <thead className="muted"><tr>
@@ -38,7 +40,7 @@ export default function MarketsPage() {
                   <td className="px-3 py-2 muted">{m.name}</td>
                   <td className="px-3 py-2 num">{formatPrice(m.symbol, m.lastPrice)}</td>
                   <td className={`px-3 py-2 num ${m.changePct >= 0 ? "bid" : "ask"}`}>{m.changePct.toFixed(2)}%</td>
-                  <td className="px-3 py-2 num">{m.volume}</td>
+                  <td className="px-3 py-2 num">{formatQty(m.volume)}</td>
                   <td className="px-3 py-2"><Sparkline values={m.spark} up={m.changePct >= 0} /></td>
                 </tr>
               ))}

@@ -31,21 +31,23 @@ export async function refreshMakers(force = false): Promise<{ updated: string[] 
     prices[meta.symbol] = mid;
 
     const open = await prisma.order.findMany({
-      where: { userId: maker.id, symbol: meta.symbol, status: { in: ["NEW", "PARTIAL"] } },
+      where: { symbol: meta.symbol, status: { in: ["NEW", "PARTIAL"] } },
     });
     for (const order of open) {
+      const far = order.price !== null && Math.abs(order.price - mid) > meta.tickSize * 40;
+      if (order.userId !== maker.id && !far) continue;
       try {
-        await cancelOrder(maker.id, order.id);
+        await cancelOrder(order.userId, order.id);
       } catch {
         // already filled or cancelled
       }
     }
 
-    const spread = meta.tickSize * (2 + Math.floor(Math.random() * 3));
-    for (let level = 0; level < 5; level += 1) {
-      const bid = mid - spread - level * meta.tickSize * 2;
-      const ask = mid + spread + level * meta.tickSize * 2;
-      const qty = 8 + ((level * 7 + mid) % 23);
+    const spread = meta.tickSize * 2;
+    for (let level = 0; level < 8; level += 1) {
+      const bid = mid - spread - level * meta.tickSize;
+      const ask = mid + spread + level * meta.tickSize;
+      const qty = 10 + level * 4 + ((mid + level) % 9);
       try {
         await submitOrder({
           userId: maker.id,

@@ -162,7 +162,7 @@ export default function TerminalPage() {
 
   return (
     <Shell>
-      <div className="h-[calc(100vh-48px)] grid grid-cols-1 xl:grid-cols-[220px_1fr_280px] grid-rows-[1fr_220px]">
+      <div className="h-[calc(100vh-48px)] grid grid-cols-1 xl:grid-cols-[220px_1fr_280px] grid-rows-[minmax(0,1fr)_minmax(140px,180px)]">
         <aside className="panel border-t-0 border-l-0 overflow-auto hidden xl:block">
           <div className="px-3 py-2 text-xs muted">Watchlist · simulated</div>
           {loading && markets.length === 0 && <div className="p-3 space-y-2">{[1, 2, 3, 4].map((i) => <div key={i} className="h-10 skel" />)}</div>}
@@ -195,7 +195,7 @@ export default function TerminalPage() {
               ))}
             </div>
           </div>
-          <div className="flex-1 min-h-[280px] h-[280px] xl:h-auto">
+          <div className="flex-1 min-h-0">
             {loading ? <div className="h-full skel" /> : <CandleChart candles={candles} light={themeLight} />}
           </div>
           <div className="h-36 border-t" style={{ borderColor: "var(--line)" }}>
@@ -203,12 +203,12 @@ export default function TerminalPage() {
           </div>
         </section>
 
-        <aside className="flex flex-col min-h-0">
-          <div className="flex-1 min-h-[280px] panel border-t-0 border-r-0 overflow-hidden">
+        <aside className="flex flex-col min-h-0 overflow-hidden">
+          <div className="flex-1 min-h-0 panel border-t-0 border-r-0 overflow-hidden">
             <div className="px-2 py-1 text-xs muted border-b" style={{ borderColor: "var(--line)" }}>Order book</div>
             <OrderBookLadder symbol={symbol} bids={bids} asks={asks} />
           </div>
-          <div className="panel border-r-0 p-3 space-y-2">
+          <div className="panel border-r-0 p-3 space-y-2 shrink-0">
             <div className="grid grid-cols-2 gap-1">
               <button onClick={() => setSide("BUY")} className={`py-1 text-sm ${side === "BUY" ? "bg-bid text-black" : "muted"}`}>Buy</button>
               <button onClick={() => setSide("SELL")} className={`py-1 text-sm ${side === "SELL" ? "bg-ask text-white" : "muted"}`}>Sell</button>

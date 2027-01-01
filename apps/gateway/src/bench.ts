@@ -8,12 +8,12 @@ for (let i = 0; i < n; i += 1) {
   const result = engine.submit({
     id: `G${i}`,
     userId: `U${i % 32}`,
-    symbol: "AAPL",
+    symbol: "RELIANCE",
     side: i % 2 === 0 ? "BUY" : "SELL",
     type: "LIMIT",
     tif: "GTC",
     quantity: 1,
-    price: 10000 + (i % 20),
+    price: 10000 + (i % 20) * 5,
   });
   trades += result.trades.length;
 }

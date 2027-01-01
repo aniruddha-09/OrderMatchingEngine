@@ -372,7 +372,7 @@ export async function amendOrder(
   });
 }
 
-async function loadEngine(
+export async function loadEngine(
   tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
   symbol: string,
 ) {
@@ -410,7 +410,7 @@ async function alignEngineCursors(
   }
 }
 
-async function persistEvents(
+export async function persistEvents(
   tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
   symbol: string,
   events: EngineEvent[],
@@ -427,7 +427,7 @@ async function persistEvents(
   }
 }
 
-async function saveBook(
+export async function saveBook(
   tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
   engine: MatchingEngine,
   symbol: string,
@@ -481,6 +481,288 @@ async function recordEquity(
     wallet.reservedCash +
     positions.reduce((s, p) => s + p.quantity * (last[p.symbol] ?? p.avgCost), 0);
   await tx.equityPoint.create({ data: { userId, equity } });
+}
+
+type MakerTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+async function placeMakerOrder(
+  tx: MakerTx,
+  engine: MatchingEngine,
+  input: {
+    makerId: string;
+    symbol: string;
+    side: "BUY" | "SELL";
+    type: "LIMIT" | "MARKET";
+    tif: "GTC" | "IOC";
+    quantity: number;
+    price?: number;
+  },
+) {
+  const orderId = `mk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const instrument = await tx.instrument.findUniqueOrThrow({ where: { symbol: input.symbol } });
+  const lastPrice = engine.getBook(input.symbol).lastPrice ?? instrument.lastPrice;
+  let reserveCash = 0;
+  let reserveQty = 0;
+  if (input.side === "BUY") {
+    const px = input.type === "MARKET" ? marketReservePrice(input.symbol, lastPrice, "BUY") : (input.price ?? 0);
+    reserveCash = px * input.quantity;
+  } else {
+    reserveQty = input.quantity;
+  }
+  const txId = `tx_${orderId}`;
+  await reserveForOrder(tx, txId, input.makerId, input.side, input.symbol, reserveCash, reserveQty);
+
+  const result = engine.submit({
+    id: orderId,
+    userId: input.makerId,
+    symbol: input.symbol,
+    side: input.side,
+    type: input.type,
+    tif: input.tif,
+    quantity: input.quantity,
+    price: input.price,
+  });
+  const rejected = result.events.find((e) => e.type === "rejected");
+  if (result.events.length) {
+    await tx.engineEvent.createMany({
+      data: result.events.map((event) => ({
+        symbol: input.symbol,
+        sequence: event.sequence,
+        type: event.type,
+        payload: event as object,
+      })),
+    });
+  }
+  if (rejected && rejected.type === "rejected") {
+    await releaseReserve(tx, `${txId}_rej`, input.makerId, input.side, input.symbol, reserveCash, reserveQty);
+    await tx.order.create({
+      data: {
+        id: orderId,
+        userId: input.makerId,
+        symbol: input.symbol,
+        side: input.side,
+        type: input.type,
+        tif: input.tif,
+        price: input.price,
+        quantity: input.quantity,
+        remaining: input.quantity,
+        status: "REJECTED",
+        rejectReason: rejected.reason,
+      },
+    });
+    return;
+  }
+
+  const trades = [];
+  const fills = [];
+  for (const trade of result.trades) {
+    const buyerId = trade.takerSide === "BUY" ? trade.takerUserId : trade.makerUserId;
+    const sellerId = trade.takerSide === "SELL" ? trade.takerUserId : trade.makerUserId;
+    const buyOrderId = trade.takerSide === "BUY" ? trade.takerOrderId : trade.makerOrderId;
+    const sellOrderId = trade.takerSide === "SELL" ? trade.takerOrderId : trade.makerOrderId;
+    const buyOrder =
+      buyOrderId === orderId
+        ? { reservedCash: reserveCash, quantity: input.quantity }
+        : await tx.order.findUnique({ where: { id: buyOrderId } });
+    const reservedPerShare =
+      buyOrder && buyOrder.quantity
+        ? Math.floor((buyOrder.reservedCash ?? reserveCash) / buyOrder.quantity)
+        : Math.floor(reserveCash / Math.max(1, input.quantity));
+    const tradeId = `${trade.symbol}_${trade.sequence}_${trade.makerOrderId}_${trade.takerOrderId}`;
+    trades.push({
+      id: tradeId,
+      symbol: trade.symbol,
+      price: trade.price,
+      quantity: trade.quantity,
+      makerOrderId: trade.makerOrderId,
+      takerOrderId: trade.takerOrderId,
+      makerUserId: trade.makerUserId,
+      takerUserId: trade.takerUserId,
+      sequence: trade.sequence,
+    });
+    await settleTrade(tx, `${txId}_${trade.sequence}`, {
+      symbol: trade.symbol,
+      price: trade.price,
+      quantity: trade.quantity,
+      buyerId,
+      sellerId,
+      buyOrderId,
+      sellOrderId,
+      buyerReservedPerShare: reservedPerShare || trade.price,
+    });
+    fills.push(
+      { userId: buyerId, tradeId, orderId: buyOrderId, symbol: trade.symbol, side: "BUY", price: trade.price, quantity: trade.quantity },
+      { userId: sellerId, tradeId, orderId: sellOrderId, symbol: trade.symbol, side: "SELL", price: trade.price, quantity: trade.quantity },
+    );
+    await applyFillToOrder(tx, trade.makerOrderId, trade.quantity, trade.price);
+    if (trade.takerOrderId !== orderId) {
+      await applyFillToOrder(tx, trade.takerOrderId, trade.quantity, trade.price);
+    }
+    await tx.instrument.update({
+      where: { symbol: trade.symbol },
+      data: { lastPrice: trade.price, volume: { increment: trade.quantity } },
+    });
+  }
+  if (trades.length) await tx.trade.createMany({ data: trades });
+  if (fills.length) await tx.fill.createMany({ data: fills });
+
+  const book = engine.getBook(input.symbol);
+  const live = book.getOrder(orderId);
+  const filledQty = result.trades
+    .filter((t) => t.takerOrderId === orderId || t.makerOrderId === orderId)
+    .reduce((s, t) => s + t.quantity, 0);
+  let status = "NEW";
+  if (!live && filledQty === input.quantity) status = "FILLED";
+  else if (!live && filledQty > 0) status = "CANCELLED";
+  else if (!live) status = "CANCELLED";
+  else if (filledQty > 0) status = "PARTIAL";
+
+  if (!live) {
+    const unfilled = input.quantity - filledQty;
+    if (input.side === "BUY") {
+      const stillReserved = Math.floor(reserveCash / input.quantity) * unfilled;
+      if (stillReserved > 0) await releaseReserve(tx, `${txId}_left`, input.makerId, "BUY", input.symbol, stillReserved, 0);
+    } else if (unfilled > 0) {
+      await releaseReserve(tx, `${txId}_left`, input.makerId, "SELL", input.symbol, 0, unfilled);
+    }
+  }
+
+  await tx.order.create({
+    data: {
+      id: orderId,
+      userId: input.makerId,
+      symbol: input.symbol,
+      side: input.side,
+      type: input.type,
+      tif: input.tif,
+      price: input.price,
+      quantity: input.quantity,
+      remaining: live ? live.remaining : 0,
+      filled: filledQty,
+      status,
+      reservedCash: live && input.side === "BUY" ? Math.floor(reserveCash / input.quantity) * live.remaining : 0,
+      reservedQty: live && input.side === "SELL" ? live.remaining : 0,
+    },
+  });
+}
+
+export async function requoteMakerSymbol(opts: {
+  makerId: string;
+  symbol: string;
+  mid: number;
+  tickSize: number;
+  takeLiquidity: boolean;
+}) {
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${symbolLockKey(opts.symbol)})`;
+      const instrument = await tx.instrument.findUnique({ where: { symbol: opts.symbol } });
+      if (!instrument || instrument.halted) return;
+      const engine = await loadEngine(tx, opts.symbol);
+      if (engine.getBook(opts.symbol).lastPrice === null) {
+        engine.getBook(opts.symbol).lastPrice = instrument.lastPrice;
+      }
+
+      const open = await tx.order.findMany({
+        where: { userId: opts.makerId, symbol: opts.symbol, status: { in: ["NEW", "PARTIAL", "PENDING_STOP"] } },
+      });
+      const cancelEvents: EngineEvent[] = [];
+      let releaseCash = 0;
+      let releaseQty = 0;
+      const cancelIds: string[] = [];
+      for (const order of open) {
+        const result = engine.cancel(order.id, opts.makerId, opts.symbol);
+        const rejected = result.events.find((e) => e.type === "rejected");
+        if (rejected) continue;
+        cancelEvents.push(...result.events);
+        cancelIds.push(order.id);
+        if (order.side === "BUY") releaseCash += order.reservedCash;
+        else releaseQty += order.reservedQty;
+      }
+      if (cancelEvents.length) {
+        await tx.engineEvent.createMany({
+          data: cancelEvents.map((event) => ({
+            symbol: opts.symbol,
+            sequence: event.sequence,
+            type: event.type,
+            payload: event as object,
+          })),
+        });
+      }
+      if (cancelIds.length) {
+        await tx.order.updateMany({
+          where: { id: { in: cancelIds } },
+          data: { status: "CANCELLED", remaining: 0, reservedCash: 0, reservedQty: 0 },
+        });
+      }
+      if (releaseCash > 0) {
+        await releaseReserve(tx, `mkcxl_${opts.symbol}_${Date.now()}`, opts.makerId, "BUY", opts.symbol, releaseCash, 0);
+      }
+      if (releaseQty > 0) {
+        await releaseReserve(tx, `mkcxlq_${opts.symbol}_${Date.now()}`, opts.makerId, "SELL", opts.symbol, 0, releaseQty);
+      }
+
+      const spread = opts.tickSize * 2;
+      for (let level = 0; level < 8; level += 1) {
+        const bid = opts.mid - spread - level * opts.tickSize;
+        const ask = opts.mid + spread + level * opts.tickSize;
+        const qty = 10 + level * 4 + ((opts.mid + level) % 9);
+        if (bid >= opts.tickSize) {
+          await placeMakerOrder(tx, engine, {
+            makerId: opts.makerId,
+            symbol: opts.symbol,
+            side: "BUY",
+            type: "LIMIT",
+            tif: "GTC",
+            quantity: qty,
+            price: bid,
+          });
+        }
+        await placeMakerOrder(tx, engine, {
+          makerId: opts.makerId,
+          symbol: opts.symbol,
+          side: "SELL",
+          type: "LIMIT",
+          tif: "GTC",
+          quantity: qty + 3,
+          price: ask,
+        });
+      }
+
+      if (opts.takeLiquidity) {
+        const side = Math.random() < 0.5 ? "BUY" : "SELL";
+        await placeMakerOrder(tx, engine, {
+          makerId: opts.makerId,
+          symbol: opts.symbol,
+          side,
+          type: "MARKET",
+          tif: "IOC",
+          quantity: 1 + Math.floor(Math.random() * 6),
+        });
+      }
+
+      await saveBook(tx, engine, opts.symbol);
+
+      const makerOpen = await tx.order.findMany({
+        where: { userId: opts.makerId, status: { in: ["NEW", "PARTIAL"] } },
+      });
+      const reservedCash = makerOpen.filter((o) => o.side === "BUY").reduce((s, o) => s + o.reservedCash, 0);
+      const reservedQty = makerOpen
+        .filter((o) => o.side === "SELL" && o.symbol === opts.symbol)
+        .reduce((s, o) => s + o.reservedQty, 0);
+      const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: opts.makerId } });
+      const cashDelta = reservedCash - wallet.reservedCash;
+      await tx.wallet.update({
+        where: { userId: opts.makerId },
+        data: { reservedCash, cash: wallet.cash - cashDelta },
+      });
+      await tx.position.update({
+        where: { userId_symbol: { userId: opts.makerId, symbol: opts.symbol } },
+        data: { reservedQty },
+      });
+    },
+    { timeout: 30000 },
+  );
 }
 
 export async function loadPublicBook(symbol: string) {

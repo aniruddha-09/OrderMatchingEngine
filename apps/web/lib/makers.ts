@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { submitOrder, cancelOrder } from "./matching";
+import { requoteMakerSymbol } from "./matching";
 import { SYMBOLS } from "./symbols";
 
 const MAKER_EMAIL = "maker@ordermatchingengine.internal";
@@ -40,63 +40,18 @@ export async function refreshMakers(force = false, onlySymbol?: string): Promise
     const last = prices[meta.symbol] ?? instrument.lastPrice ?? meta.referencePrice;
     const mid = walk(last, meta.referencePrice, meta.tickSize);
     prices[meta.symbol] = mid;
-
-    const open = await prisma.order.findMany({
-      where: { userId: maker.id, symbol: meta.symbol, status: { in: ["NEW", "PARTIAL"] } },
-    });
-    for (const order of open) {
-      try {
-        await cancelOrder(maker.id, order.id);
-      } catch {
-        // already filled or cancelled
-      }
+    try {
+      await requoteMakerSymbol({
+        makerId: maker.id,
+        symbol: meta.symbol,
+        mid,
+        tickSize: meta.tickSize,
+        takeLiquidity: Math.random() < 0.55,
+      });
+      updated.push(meta.symbol);
+    } catch (err) {
+      console.error("maker quote failed", meta.symbol, err);
     }
-
-    const spread = meta.tickSize * 2;
-    for (let level = 0; level < 8; level += 1) {
-      const bid = mid - spread - level * meta.tickSize;
-      const ask = mid + spread + level * meta.tickSize;
-      const qty = 10 + level * 4 + ((mid + level) % 9);
-      try {
-        await submitOrder({
-          userId: maker.id,
-          symbol: meta.symbol,
-          side: "BUY",
-          type: "LIMIT",
-          tif: "GTC",
-          quantity: qty,
-          price: bid,
-        });
-        await submitOrder({
-          userId: maker.id,
-          symbol: meta.symbol,
-          side: "SELL",
-          type: "LIMIT",
-          tif: "GTC",
-          quantity: qty + 3,
-          price: ask,
-        });
-      } catch (err) {
-        console.error("maker quote failed", meta.symbol, err);
-      }
-    }
-
-    if (Math.random() < 0.55) {
-      const side = Math.random() < 0.5 ? "BUY" : "SELL";
-      try {
-        await submitOrder({
-          userId: maker.id,
-          symbol: meta.symbol,
-          side,
-          type: "MARKET",
-          tif: "IOC",
-          quantity: 1 + Math.floor(Math.random() * 6),
-        });
-      } catch {
-        // ignore
-      }
-    }
-    updated.push(meta.symbol);
   }
 
   if (updated.length === 0) return { updated };
@@ -110,16 +65,28 @@ export async function refreshMakers(force = false, onlySymbol?: string): Promise
   return { updated };
 }
 
-let refreshInFlight: Promise<void> | null = null;
+const refreshInFlight = new Map<string, Promise<void>>();
 
-export async function maybeRefreshMakers(symbol?: string): Promise<void> {
-  if (refreshInFlight) {
-    return;
-  }
-  refreshInFlight = refreshMakers(false, symbol)
+export function maybeRefreshMakers(symbol?: string, force = false): Promise<void> {
+  const key = symbol ?? "*";
+  const existing = refreshInFlight.get(key);
+  if (existing) return existing;
+  const pending = refreshMakers(force, symbol)
     .then(() => undefined)
     .catch(() => undefined)
     .finally(() => {
-      refreshInFlight = null;
+      refreshInFlight.delete(key);
     });
+  refreshInFlight.set(key, pending);
+  return pending;
+}
+
+export async function ensureBookQuoted(symbol: string): Promise<void> {
+  const row = await prisma.bookState.findUnique({ where: { symbol } });
+  const snap = row?.snapshot as { books?: Record<string, { bids?: unknown[]; asks?: unknown[] }> } | undefined;
+  const book = snap?.books?.[symbol];
+  const empty = !book || ((book.bids?.length ?? 0) === 0 && (book.asks?.length ?? 0) === 0);
+  if (empty) {
+    await maybeRefreshMakers(symbol, true);
+  }
 }

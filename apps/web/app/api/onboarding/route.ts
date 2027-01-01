@@ -6,8 +6,8 @@ import { SYMBOLS } from "@/lib/symbols";
 
 const schema = z.object({
   name: z.string().min(2).max(80),
-  startingCash: z.number().int().min(100_000).max(100_000_000),
-  favoriteSymbols: z.array(z.string()).min(1).max(6),
+  startingCash: z.number().int().min(50_000_000).max(500_000_000),
+  favoriteSymbols: z.array(z.string()).min(1).max(8),
 });
 
 export async function POST(req: Request) {

@@ -39,7 +39,7 @@ async function upsertUser(opts: {
       isSystem: Boolean(opts.system),
       onboarded: opts.onboarded ?? true,
       startingCash: opts.cash,
-      favoriteSymbols: ["AAPL", "NVDA", "RELIANCE"],
+      favoriteSymbols: ["RELIANCE", "TCS", "INFY"],
       theme: "dark",
     },
   });
@@ -134,6 +134,9 @@ async function main() {
     system: true,
   });
 
+  await prisma.position.deleteMany({
+    where: { userId: maker.id, symbol: { notIn: SYMBOLS.map((s) => s.symbol) } },
+  });
   for (const meta of SYMBOLS) {
     await prisma.position.upsert({
       where: { userId_symbol: { userId: maker.id, symbol: meta.symbol } },
@@ -142,35 +145,51 @@ async function main() {
     });
   }
 
+  const demoCash = 100_000_000;
   const demo = await upsertUser({
     email: DEMO_EMAIL,
     password: "Demo@1234",
     name: "Demo Trader",
-    cash: 25_000_000,
+    cash: demoCash,
     demo: true,
   });
-
-  await prisma.position.upsert({
-    where: { userId_symbol: { userId: demo.id, symbol: "AAPL" } },
-    update: {},
-    create: { userId: demo.id, symbol: "AAPL", quantity: 40, avgCost: 18850 },
+  await prisma.wallet.update({
+    where: { userId: demo.id },
+    data: { cash: demoCash, reservedCash: 0 },
   });
-  await prisma.position.upsert({
-    where: { userId_symbol: { userId: demo.id, symbol: "NVDA" } },
-    update: {},
-    create: { userId: demo.id, symbol: "NVDA", quantity: 25, avgCost: 13410 },
+  await prisma.user.update({
+    where: { id: demo.id },
+    data: { startingCash: demoCash, favoriteSymbols: ["RELIANCE", "TCS", "INFY"] },
   });
 
-  const demoEquity = await prisma.equityPoint.count({ where: { userId: demo.id } });
-  if (demoEquity === 0) {
-    let equity = 25_000_000 + 40 * 18850 + 25 * 13410;
-    for (let i = 14 * 24; i >= 0; i -= 1) {
-      const wave = Math.round(Math.sin(i / 7) * 18000);
-      equity += Math.round((Math.random() - 0.48) * 9000) + Math.round(wave * 0.04);
-      await prisma.equityPoint.create({
-        data: { userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) },
-      });
-    }
+  await prisma.position.deleteMany({
+    where: { userId: demo.id, symbol: { notIn: ["RELIANCE", "TCS"] } },
+  });
+  await prisma.position.upsert({
+    where: { userId_symbol: { userId: demo.id, symbol: "RELIANCE" } },
+    update: { quantity: 40, avgCost: 140000, reservedQty: 0 },
+    create: { userId: demo.id, symbol: "RELIANCE", quantity: 40, avgCost: 140000 },
+  });
+  await prisma.position.upsert({
+    where: { userId_symbol: { userId: demo.id, symbol: "TCS" } },
+    update: { quantity: 12, avgCost: 378000, reservedQty: 0 },
+    create: { userId: demo.id, symbol: "TCS", quantity: 12, avgCost: 378000 },
+  });
+
+  const liveSymbols = SYMBOLS.map((s) => s.symbol);
+  await prisma.instrument.deleteMany({ where: { symbol: { notIn: liveSymbols } } });
+  await prisma.trade.deleteMany({ where: { symbol: { notIn: liveSymbols } } });
+  await prisma.bookState.deleteMany({ where: { symbol: { notIn: liveSymbols } } });
+  await prisma.engineEvent.deleteMany({ where: { symbol: { notIn: liveSymbols } } });
+
+  await prisma.equityPoint.deleteMany({ where: { userId: demo.id } });
+  let equity = demoCash + 40 * 140000 + 12 * 378000;
+  for (let i = 14 * 24; i >= 0; i -= 1) {
+    const wave = Math.round(Math.sin(i / 7) * 180_000);
+    equity += Math.round((Math.random() - 0.48) * 40_000) + Math.round(wave * 0.04);
+    await prisma.equityPoint.create({
+      data: { userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) },
+    });
   }
 
   await prisma.makerState.upsert({

@@ -1,0 +1,17 @@
+node_modules
+.pnpm-store
+.next
+dist
+coverage
+.env
+.env.local
+.env.*.local
+*.log
+playwright-report
+test-results
+blob-report
+.turbo
+.DS_Store
+apps/web/prisma/*.db
+apps/gateway/data
+.vercel

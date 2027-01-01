@@ -1,0 +1,21 @@
+{
+  "name": "order-matching-engine",
+  "private": true,
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter @ome/engine build && pnpm -r --filter @ome/gateway build && pnpm --filter @ome/web build",
+    "dev": "pnpm --filter @ome/web dev",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @ome/engine test && pnpm --filter @ome/web test",
+    "test:engine": "pnpm --filter @ome/engine test",
+    "test:property": "pnpm --filter @ome/engine test:property",
+    "test:api": "pnpm --filter @ome/web test:api",
+    "test:e2e": "pnpm --filter @ome/web test:e2e",
+    "bench": "pnpm --filter @ome/engine bench",
+    "bench:gateway": "pnpm --filter @ome/gateway bench"
+  }
+}

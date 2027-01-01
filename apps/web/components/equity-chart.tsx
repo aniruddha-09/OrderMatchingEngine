@@ -70,12 +70,12 @@ export function EquityChart({
               <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 10 }} minTickGap={24} />
               <YAxis
                 tick={{ fill: "var(--muted)", fontSize: 10 }}
-                tickFormatter={(v) => `$${Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 })}`}
+                tickFormatter={(v) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`}
                 width={64}
                 domain={["auto", "auto"]}
               />
               <Tooltip
-                formatter={(value) => [`$${Number(value).toLocaleString("en-US", { minimumFractionDigits: 2 })}`, "Equity"]}
+                formatter={(value) => [`₹${Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`, "Equity"]}
                 labelFormatter={(_, payload) => {
                   const ts = payload?.[0]?.payload?.t;
                   return ts ? new Date(ts).toLocaleString() : "";

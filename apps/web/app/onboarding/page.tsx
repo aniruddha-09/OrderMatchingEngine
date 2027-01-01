@@ -8,8 +8,8 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
-  const [cash, setCash] = useState(100000);
-  const [favs, setFavs] = useState<string[]>(["AAPL", "NVDA"]);
+  const [cash, setCash] = useState(1_000_000);
+  const [favs, setFavs] = useState<string[]>(["RELIANCE", "TCS"]);
   const [error, setError] = useState("");
 
   async function finish() {
@@ -59,8 +59,8 @@ export default function OnboardingPage() {
             <>
               <h2 className="text-xl font-semibold">Starting virtual cash</h2>
               <p className="text-sm muted">Choose the paper balance credited to your wallet. You can reset later.</p>
-              <input type="range" min={1000} max={1000000} step={1000} value={cash} onChange={(e) => setCash(Number(e.target.value))} className="w-full" />
-              <div className="num text-2xl">${cash.toLocaleString()}</div>
+              <input type="range" min={500000} max={5000000} step={50000} value={cash} onChange={(e) => setCash(Number(e.target.value))} className="w-full" />
+              <div className="num text-2xl">₹{cash.toLocaleString("en-IN")}</div>
             </>
           )}
           {step === 3 && (

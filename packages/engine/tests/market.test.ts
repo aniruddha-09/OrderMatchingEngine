@@ -10,6 +10,6 @@ describe("market remainder", () => {
     const result = e.submit(order({ id: "B1", userId: "b", side: "BUY", type: "MARKET", quantity: 5 }));
     expect(result.trades[0]?.quantity).toBe(2);
     expect(result.events.some((ev) => ev.type === "cancelled" && ev.reason === "IOC_REMAINDER")).toBe(true);
-    expect(e.getBook("AAPL").bestAsk()).toBeUndefined();
+    expect(e.getBook("RELIANCE").bestAsk()).toBeUndefined();
   });
 });

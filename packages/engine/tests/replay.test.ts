@@ -12,24 +12,24 @@ describe("snapshots and replay", () => {
       ...live.submit(order({ id: "B2", userId: "b", side: "BUY", quantity: 4, price: 99 })).events,
       ...live.submit(order({ id: "S1", userId: "c", side: "SELL", quantity: 6, price: 100 })).events,
       ...live.submit(order({ id: "S2", userId: "d", side: "SELL", quantity: 3, price: 105 })).events,
-      ...live.cancel("B2", "b", "AAPL").events,
+      ...live.cancel("B2", "b", "RELIANCE").events,
     ];
     const replayed = new MatchingEngine();
     replayed.replay(events);
-    expect(replayed.getBook("AAPL").serialize()).toEqual(live.getBook("AAPL").serialize());
+    expect(replayed.getBook("RELIANCE").serialize()).toEqual(live.getBook("RELIANCE").serialize());
     expect(replayed.getSequence()).toBe(live.getSequence());
   });
 
   it("restores from a snapshot", () => {
     const live = engine();
-    live.submit(order({ id: "B1", userId: "a", side: "BUY", quantity: 8, price: 42 }));
+    live.submit(order({ id: "B1", userId: "a", side: "BUY", quantity: 8, price: 40 }));
     live.submit(order({ id: "S1", userId: "c", side: "SELL", quantity: 2, price: 50 }));
     const snap = live.snapshot();
     const restored = new MatchingEngine();
     restored.restore(snap);
-    expect(restored.getBook("AAPL").serialize()).toEqual(live.getBook("AAPL").serialize());
-    restored.submit(order({ id: "S2", userId: "d", side: "SELL", quantity: 8, price: 42 }));
-    expect(restored.getBook("AAPL").bestBid()).toBeUndefined();
+    expect(restored.getBook("RELIANCE").serialize()).toEqual(live.getBook("RELIANCE").serialize());
+    restored.submit(order({ id: "S2", userId: "d", side: "SELL", quantity: 8, price: 40 }));
+    expect(restored.getBook("RELIANCE").bestBid()).toBeUndefined();
   });
 
   it("emits monotonically increasing sequence numbers", () => {

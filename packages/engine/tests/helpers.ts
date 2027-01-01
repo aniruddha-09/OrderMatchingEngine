@@ -3,7 +3,7 @@ import { MatchingEngine, type NewOrder, type Side, type TimeInForce, type OrderT
 let n = 0;
 
 export function engine(): MatchingEngine {
-  return new MatchingEngine();
+  return new MatchingEngine([{ symbol: "RELIANCE", tickSize: 1, lotSize: 1 }]);
 }
 
 export function order(partial: Partial<NewOrder> & { side: Side; quantity: number }): NewOrder {
@@ -11,7 +11,7 @@ export function order(partial: Partial<NewOrder> & { side: Side; quantity: numbe
   return {
     id: partial.id ?? `O${n}`,
     userId: partial.userId ?? `U${n}`,
-    symbol: partial.symbol ?? "AAPL",
+    symbol: partial.symbol ?? "RELIANCE",
     side: partial.side,
     type: (partial.type ?? "LIMIT") as OrderType,
     tif: (partial.tif ?? "GTC") as TimeInForce,

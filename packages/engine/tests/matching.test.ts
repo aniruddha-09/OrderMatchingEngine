@@ -9,7 +9,7 @@ describe("limit matching", () => {
     const result = e.submit(order({ id: "B1", userId: "alice", side: "BUY", quantity: 10, price: 100 }));
     expect(result.trades).toHaveLength(0);
     expect(result.events.some((ev) => ev.type === "accepted")).toBe(true);
-    const book = e.getBook("AAPL");
+    const book = e.getBook("RELIANCE");
     expect(book.bestBid()?.price).toBe(100);
     expect(book.bestBid()?.quantity).toBe(10);
   });
@@ -24,8 +24,8 @@ describe("limit matching", () => {
       ["S3", 100, 5],
       ["S1", 101, 3],
     ]);
-    expect(e.getBook("AAPL").getOrder("S1")?.remaining).toBe(2);
-    expect(e.getBook("AAPL").getOrder("S2")?.remaining).toBe(5);
+    expect(e.getBook("RELIANCE").getOrder("S1")?.remaining).toBe(2);
+    expect(e.getBook("RELIANCE").getOrder("S2")?.remaining).toBe(5);
   });
 
   it("partially fills and rests the remainder", () => {
@@ -33,8 +33,8 @@ describe("limit matching", () => {
     e.submit(order({ id: "S1", userId: "s", side: "SELL", quantity: 4, price: 50 }));
     const result = e.submit(order({ id: "B1", userId: "b", side: "BUY", quantity: 10, price: 50 }));
     expect(result.trades[0]?.quantity).toBe(4);
-    expect(e.getBook("AAPL").getOrder("B1")?.remaining).toBe(6);
-    expect(e.getBook("AAPL").bestBid()?.quantity).toBe(6);
+    expect(e.getBook("RELIANCE").getOrder("B1")?.remaining).toBe(6);
+    expect(e.getBook("RELIANCE").bestBid()?.quantity).toBe(6);
   });
 
   it("fills a market order against available liquidity", () => {
@@ -43,8 +43,8 @@ describe("limit matching", () => {
     e.submit(order({ id: "S2", userId: "s2", side: "SELL", quantity: 3, price: 11 }));
     const result = e.submit(order({ id: "B1", userId: "b", side: "BUY", type: "MARKET", quantity: 5 }));
     expect(result.trades.reduce((s, t) => s + t.quantity, 0)).toBe(5);
-    expect(e.getBook("AAPL").bestAsk()?.price).toBe(11);
-    expect(e.getBook("AAPL").bestAsk()?.quantity).toBe(1);
+    expect(e.getBook("RELIANCE").bestAsk()?.price).toBe(11);
+    expect(e.getBook("RELIANCE").bestAsk()?.quantity).toBe(1);
   });
 
   it("rejects invalid ticks and unknown symbols", () => {
@@ -59,7 +59,7 @@ describe("limit matching", () => {
     const e = engine();
     e.submit(order({ id: "B1", userId: "b", side: "BUY", quantity: 5, price: 100 }));
     e.submit(order({ id: "S1", userId: "s", side: "SELL", quantity: 5, price: 99 }));
-    expect(e.getBook("AAPL").crosses()).toBe(false);
-    expect(e.getBook("AAPL").lastPrice).toBe(100);
+    expect(e.getBook("RELIANCE").crosses()).toBe(false);
+    expect(e.getBook("RELIANCE").lastPrice).toBe(100);
   });
 });

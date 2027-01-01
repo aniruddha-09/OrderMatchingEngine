@@ -17,10 +17,10 @@ describe("stops and self-trade prevention", () => {
         stopPrice: 100,
       }),
     );
-    expect(e.getBook("AAPL").getStop("ST1")).toBeDefined();
+    expect(e.getBook("RELIANCE").getStop("ST1")).toBeDefined();
     const result = e.submit(order({ id: "B0", userId: "x", side: "BUY", quantity: 1, price: 100 }));
     expect(result.events.some((ev) => ev.type === "triggered" && ev.orderId === "ST1")).toBe(true);
-    expect(e.getBook("AAPL").getStop("ST1")).toBeUndefined();
+    expect(e.getBook("RELIANCE").getStop("ST1")).toBeUndefined();
   });
 
   it("converts a stop-limit into a resting limit after trigger", () => {
@@ -38,7 +38,7 @@ describe("stops and self-trade prevention", () => {
       }),
     );
     e.submit(order({ id: "S0", userId: "x", side: "SELL", quantity: 1, price: 90 }));
-    const book = e.getBook("AAPL");
+    const book = e.getBook("RELIANCE");
     expect(book.getStop("SL1")).toBeUndefined();
     expect(book.getOrder("SL1")?.price).toBe(95);
   });
@@ -51,6 +51,6 @@ describe("stops and self-trade prevention", () => {
     expect(result.events.some((ev) => ev.type === "cancelled" && ev.reason === "SELF_TRADE_PREVENTION")).toBe(
       true,
     );
-    expect(e.getBook("AAPL").getOrder("S1")?.remaining).toBe(5);
+    expect(e.getBook("RELIANCE").getOrder("S1")?.remaining).toBe(5);
   });
 });

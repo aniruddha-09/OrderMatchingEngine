@@ -18,7 +18,7 @@ describe("engine invariants", () => {
           { minLength: 1, maxLength: 80 },
         ),
         (rows) => {
-          const engine = new MatchingEngine();
+          const engine = new MatchingEngine([{ symbol: "RELIANCE", tickSize: 1, lotSize: 1 }]);
           const submitted = new Map<string, number>();
           let filled = 0;
           rows.forEach((row, i) => {
@@ -26,7 +26,7 @@ describe("engine invariants", () => {
             const input: NewOrder = {
               id,
               userId: `U${row.user}`,
-              symbol: "AAPL",
+              symbol: "RELIANCE",
               side: row.side,
               type: "LIMIT",
               tif: "GTC",
@@ -42,11 +42,11 @@ describe("engine invariants", () => {
               expect(trade.quantity).toBeGreaterThan(0);
               expect(trade.price).toBeGreaterThan(0);
             }
-            expect(engine.getBook("AAPL").crosses()).toBe(false);
+            expect(engine.getBook("RELIANCE").crosses()).toBe(false);
           });
 
           let resting = 0;
-          for (const order of engine.getBook("AAPL").allOrders()) {
+          for (const order of engine.getBook("RELIANCE").allOrders()) {
             expect(order.remaining).toBeGreaterThan(0);
             expect(order.filled).toBeGreaterThanOrEqual(0);
             expect(order.remaining + order.filled).toBe(order.quantity);

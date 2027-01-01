@@ -12,7 +12,7 @@ describe("time in force", () => {
     );
     expect(result.trades[0]?.quantity).toBe(2);
     expect(result.events.some((ev) => ev.type === "cancelled" && ev.reason === "IOC_REMAINDER")).toBe(true);
-    expect(e.getBook("AAPL").getOrder("B1")).toBeUndefined();
+    expect(e.getBook("RELIANCE").getOrder("B1")).toBeUndefined();
   });
 
   it("rejects FOK when the book cannot fill the full size", () => {
@@ -22,7 +22,7 @@ describe("time in force", () => {
       order({ id: "B1", userId: "b", side: "BUY", quantity: 5, price: 10, tif: "FOK" }),
     );
     expect(result.events[0]).toMatchObject({ type: "rejected", reason: "FOK_UNFILLABLE" });
-    expect(e.getBook("AAPL").getOrder("S1")?.remaining).toBe(2);
+    expect(e.getBook("RELIANCE").getOrder("S1")?.remaining).toBe(2);
   });
 
   it("fills FOK completely when liquidity is sufficient", () => {
@@ -32,7 +32,7 @@ describe("time in force", () => {
       order({ id: "B1", userId: "b", side: "BUY", quantity: 5, price: 10, tif: "FOK" }),
     );
     expect(result.trades).toHaveLength(1);
-    expect(e.getBook("AAPL").orderCount).toBe(0);
+    expect(e.getBook("RELIANCE").orderCount).toBe(0);
   });
 
   it("rejects post-only orders that would take liquidity", () => {
@@ -51,6 +51,6 @@ describe("time in force", () => {
       order({ id: "B1", userId: "b", side: "BUY", quantity: 1, price: 11, tif: "POST_ONLY" }),
     );
     expect(result.events.some((ev) => ev.type === "accepted")).toBe(true);
-    expect(e.getBook("AAPL").bestBid()?.price).toBe(11);
+    expect(e.getBook("RELIANCE").bestBid()?.price).toBe(11);
   });
 });

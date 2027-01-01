@@ -13,12 +13,12 @@ function run(n: number): { ordersPerSec: number; p50: number; p99: number; trade
   const start = process.hrtime.bigint();
   for (let i = 0; i < n; i += 1) {
     const side = i % 2 === 0 ? "BUY" : "SELL";
-    const price = 10_000 + ((i * 17) % 40) - 20;
+    const price = 10_000 + (((i * 17) % 40) - 20) * 5;
     const t0 = process.hrtime.bigint();
     const result = engine.submit({
       id: `O${i}`,
       userId: `U${i % 64}`,
-      symbol: "AAPL",
+      symbol: "RELIANCE",
       side,
       type: "LIMIT",
       tif: "GTC",

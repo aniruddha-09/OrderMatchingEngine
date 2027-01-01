@@ -31,13 +31,11 @@ export async function refreshMakers(force = false): Promise<{ updated: string[] 
     prices[meta.symbol] = mid;
 
     const open = await prisma.order.findMany({
-      where: { symbol: meta.symbol, status: { in: ["NEW", "PARTIAL"] } },
+      where: { userId: maker.id, symbol: meta.symbol, status: { in: ["NEW", "PARTIAL"] } },
     });
     for (const order of open) {
-      const far = order.price !== null && Math.abs(order.price - mid) > meta.tickSize * 40;
-      if (order.userId !== maker.id && !far) continue;
       try {
-        await cancelOrder(order.userId, order.id);
+        await cancelOrder(maker.id, order.id);
       } catch {
         // already filled or cancelled
       }

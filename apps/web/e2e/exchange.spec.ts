@@ -4,7 +4,7 @@ async function loginDemo(page: import("@playwright/test").Page) {
   await page.goto("/login");
   await page.getByRole("button", { name: "Enter terminal" }).click();
   await page.waitForURL(/\/(terminal|onboarding)/, { timeout: 15000 });
-  await expect(page.getByText("Order book")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Market depth")).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("Available")).toBeVisible();
 }
 
@@ -31,17 +31,17 @@ test("demo terminal loads", async ({ page }) => {
 test("place a resting limit order", async ({ page }) => {
   await loginDemo(page);
   await page.locator("select").first().selectOption("LIMIT");
-  await page.getByLabel("Price").fill("1300.00");
-  await page.getByLabel("Quantity").fill("1");
+  await page.getByRole("spinbutton", { name: "Price" }).fill("1300.00");
+  await page.getByRole("spinbutton", { name: "Quantity" }).fill("1");
   await page.getByRole("button", { name: "BUY RELIANCE" }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page.getByText("NEW").first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("BUY 1 RELIANCE NEW")).toBeVisible({ timeout: 15000 });
 });
 
 test("crossing order fills and updates portfolio", async ({ page }) => {
   await loginDemo(page);
   await page.locator("select").first().selectOption("MARKET");
-  await page.getByLabel("Quantity").fill("1");
+  await page.getByRole("spinbutton", { name: "Quantity" }).fill("1");
   await page.getByRole("button", { name: "BUY RELIANCE" }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
   await page.goto("/portfolio");
@@ -52,8 +52,8 @@ test("crossing order fills and updates portfolio", async ({ page }) => {
 test("cancel an order", async ({ page }) => {
   await loginDemo(page);
   await page.locator("select").first().selectOption("LIMIT");
-  await page.getByLabel("Price").fill("1295.00");
-  await page.getByLabel("Quantity").fill("1");
+  await page.getByRole("spinbutton", { name: "Price" }).fill("1295.00");
+  await page.getByRole("spinbutton", { name: "Quantity" }).fill("1");
   await page.getByRole("button", { name: "BUY RELIANCE" }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByRole("button", { name: "Cancel" }).first()).toBeVisible({ timeout: 15000 });

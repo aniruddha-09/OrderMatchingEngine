@@ -11,19 +11,30 @@ function walk(prev: number, reference: number, tick: number): number {
   return Math.max(tick, next);
 }
 
-export async function refreshMakers(force = false): Promise<{ updated: string[] }> {
+const lastRefreshAt = new Map<string, number>();
+const REFRESH_GAP_MS = 3000;
+
+export async function refreshMakers(force = false, onlySymbol?: string): Promise<{ updated: string[] }> {
   const maker = await prisma.user.findUnique({ where: { email: MAKER_EMAIL } });
   if (!maker) return { updated: [] };
 
   const state = await prisma.makerState.findUnique({ where: { id: "global" } });
-  if (!force && state && Date.now() - state.lastRunAt.getTime() < 2500) {
-    return { updated: [] };
+  const stored = (state?.prices as Record<string, unknown> | undefined) ?? {};
+  const prices: Record<string, number> = {};
+  const refreshedAt: Record<string, number> = {
+    ...((stored._refreshedAt as Record<string, number> | undefined) ?? {}),
+  };
+  for (const [key, value] of Object.entries(stored)) {
+    if (key !== "_refreshedAt" && typeof value === "number") prices[key] = value;
   }
-
-  const prices = ((state?.prices as Record<string, number> | undefined) ?? {}) as Record<string, number>;
   const updated: string[] = [];
+  const universe = onlySymbol ? SYMBOLS.filter((s) => s.symbol === onlySymbol) : SYMBOLS;
 
-  for (const meta of SYMBOLS) {
+  for (const meta of universe) {
+    const lastAt = Math.max(lastRefreshAt.get(meta.symbol) ?? 0, refreshedAt[meta.symbol] ?? 0);
+    if (!force && Date.now() - lastAt < REFRESH_GAP_MS) continue;
+    lastRefreshAt.set(meta.symbol, Date.now());
+    refreshedAt[meta.symbol] = Date.now();
     const instrument = await prisma.instrument.findUnique({ where: { symbol: meta.symbol } });
     if (!instrument) continue;
     const last = prices[meta.symbol] ?? instrument.lastPrice ?? meta.referencePrice;
@@ -88,10 +99,12 @@ export async function refreshMakers(force = false): Promise<{ updated: string[] 
     updated.push(meta.symbol);
   }
 
+  if (updated.length === 0) return { updated };
+
   await prisma.makerState.upsert({
     where: { id: "global" },
-    update: { lastRunAt: new Date(), prices },
-    create: { id: "global", lastRunAt: new Date(), prices },
+    update: { lastRunAt: new Date(), prices: { ...prices, _refreshedAt: refreshedAt } },
+    create: { id: "global", lastRunAt: new Date(), prices: { ...prices, _refreshedAt: refreshedAt } },
   });
 
   return { updated };
@@ -99,11 +112,11 @@ export async function refreshMakers(force = false): Promise<{ updated: string[] 
 
 let refreshInFlight: Promise<void> | null = null;
 
-export async function maybeRefreshMakers(): Promise<void> {
+export async function maybeRefreshMakers(symbol?: string): Promise<void> {
   if (refreshInFlight) {
     return;
   }
-  refreshInFlight = refreshMakers(false)
+  refreshInFlight = refreshMakers(false, symbol)
     .then(() => undefined)
     .catch(() => undefined)
     .finally(() => {

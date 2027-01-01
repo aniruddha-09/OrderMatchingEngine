@@ -1,12 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { maybeRefreshMakers } from "@/lib/makers";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const symbol = (url.searchParams.get("symbol") ?? "RELIANCE").toUpperCase();
+  void maybeRefreshMakers(symbol);
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   const encoder = new TextEncoder();
@@ -30,6 +32,7 @@ export async function GET(req: Request) {
           lastSeq = Math.max(lastSeq, event.sequence);
           send(event.type, event.payload);
         }
+        void maybeRefreshMakers(symbol);
         if (userId) {
           const orders = await prisma.order.findMany({
             where: { userId, updatedAt: { gte: new Date(Date.now() - 4000) } },

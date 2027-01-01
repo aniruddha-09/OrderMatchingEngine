@@ -1,0 +1,193 @@
+import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import { SYMBOLS } from "../lib/symbols";
+
+if (!process.env.DATABASE_URL && process.env.POSTGRES_PRISMA_URL) {
+  process.env.DATABASE_URL = process.env.POSTGRES_PRISMA_URL;
+}
+
+const prisma = new PrismaClient();
+
+const DEMO_EMAIL = "demo@ordermatchingengine.app";
+const MAKER_EMAIL = "maker@ordermatchingengine.internal";
+
+async function upsertUser(opts: {
+  email: string;
+  password: string;
+  name: string;
+  cash: number;
+  demo?: boolean;
+  system?: boolean;
+  onboarded?: boolean;
+}) {
+  const passwordHash = await bcrypt.hash(opts.password, 10);
+  const user = await prisma.user.upsert({
+    where: { email: opts.email },
+    update: {
+      passwordHash,
+      name: opts.name,
+      isDemo: Boolean(opts.demo),
+      isSystem: Boolean(opts.system),
+      onboarded: opts.onboarded ?? true,
+      startingCash: opts.cash,
+    },
+    create: {
+      email: opts.email,
+      passwordHash,
+      name: opts.name,
+      isDemo: Boolean(opts.demo),
+      isSystem: Boolean(opts.system),
+      onboarded: opts.onboarded ?? true,
+      startingCash: opts.cash,
+      favoriteSymbols: ["AAPL", "NVDA", "RELIANCE"],
+      theme: "dark",
+    },
+  });
+  await prisma.wallet.upsert({
+    where: { userId: user.id },
+    update: {},
+    create: { userId: user.id, cash: opts.cash, reservedCash: 0 },
+  });
+  const existingCash = await prisma.ledgerEntry.findFirst({
+    where: { userId: user.id, refType: "SEED" },
+  });
+  if (!existingCash) {
+    await prisma.ledgerEntry.create({
+      data: {
+        txId: `seed_${user.id}`,
+        userId: user.id,
+        account: "CASH",
+        debit: opts.cash,
+        credit: 0,
+        refType: "SEED",
+        refId: user.id,
+      },
+    });
+  }
+  return user;
+}
+
+async function seedHistory(symbol: string, last: number, tick: number) {
+  const existing = await prisma.trade.count({ where: { symbol } });
+  if (existing >= 800) return;
+  if (existing > 0) {
+    await prisma.trade.deleteMany({ where: { symbol, id: { startsWith: "seed_" } } });
+  }
+  const now = Date.now();
+  let price = last;
+  let seq = 0;
+  let volume = 0;
+  for (let i = 240; i >= 1; i -= 1) {
+    const prints = 6 + (i % 5);
+    for (let p = 0; p < prints; p += 1) {
+      const drift = Math.round((Math.random() - 0.48) * tick * 5);
+      price = Math.max(tick, Math.round((price + drift) / tick) * tick);
+      const qty = 2 + Math.floor(Math.random() * 22);
+      seq += 1;
+      volume += qty;
+      await prisma.trade.create({
+        data: {
+          id: `seed_${symbol}_${i}_${p}`,
+          symbol,
+          price,
+          quantity: qty,
+          makerOrderId: "seed",
+          takerOrderId: "seed",
+          makerUserId: "seed",
+          takerUserId: "seed",
+          sequence: seq,
+          createdAt: new Date(now - i * 60_000 + p * 7_000),
+        },
+      });
+    }
+  }
+  await prisma.instrument.update({
+    where: { symbol },
+    data: { lastPrice: price, volume },
+  });
+}
+
+async function main() {
+  for (const meta of SYMBOLS) {
+    await prisma.instrument.upsert({
+      where: { symbol: meta.symbol },
+      update: { name: meta.name, currency: meta.currency, tickSize: meta.tickSize, lotSize: meta.lotSize },
+      create: {
+        symbol: meta.symbol,
+        name: meta.name,
+        currency: meta.currency,
+        tickSize: meta.tickSize,
+        lotSize: meta.lotSize,
+        referencePrice: meta.referencePrice,
+        lastPrice: meta.referencePrice,
+        prevClose: meta.prevClose,
+      },
+    });
+    await seedHistory(meta.symbol, meta.referencePrice, meta.tickSize);
+  }
+
+  const maker = await upsertUser({
+    email: MAKER_EMAIL,
+    password: `mm-${Date.now()}`,
+    name: "Simulated Market Maker",
+    cash: 1_500_000_000,
+    system: true,
+  });
+
+  for (const meta of SYMBOLS) {
+    await prisma.position.upsert({
+      where: { userId_symbol: { userId: maker.id, symbol: meta.symbol } },
+      update: { quantity: 80_000 },
+      create: { userId: maker.id, symbol: meta.symbol, quantity: 80_000, avgCost: meta.referencePrice },
+    });
+  }
+
+  const demo = await upsertUser({
+    email: DEMO_EMAIL,
+    password: "Demo@1234",
+    name: "Demo Trader",
+    cash: 25_000_000,
+    demo: true,
+  });
+
+  await prisma.position.upsert({
+    where: { userId_symbol: { userId: demo.id, symbol: "AAPL" } },
+    update: {},
+    create: { userId: demo.id, symbol: "AAPL", quantity: 40, avgCost: 18850 },
+  });
+  await prisma.position.upsert({
+    where: { userId_symbol: { userId: demo.id, symbol: "NVDA" } },
+    update: {},
+    create: { userId: demo.id, symbol: "NVDA", quantity: 25, avgCost: 13410 },
+  });
+
+  const demoEquity = await prisma.equityPoint.count({ where: { userId: demo.id } });
+  if (demoEquity === 0) {
+    let equity = 25_000_000;
+    for (let i = 40; i >= 0; i -= 1) {
+      equity += Math.round((Math.random() - 0.45) * 18000);
+      await prisma.equityPoint.create({
+        data: { userId: demo.id, equity, createdAt: new Date(Date.now() - i * 3600_000) },
+      });
+    }
+  }
+
+  await prisma.makerState.upsert({
+    where: { id: "global" },
+    update: {},
+    create: {
+      id: "global",
+      prices: Object.fromEntries(SYMBOLS.map((s) => [s.symbol, s.referencePrice])),
+    },
+  });
+}
+
+main()
+  .then(async () => {
+    await prisma.$disconnect();
+  })
+  .catch(async (err) => {
+    console.error(err);
+    await prisma.$disconnect();
+    process.exit(1);
+  });

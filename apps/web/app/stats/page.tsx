@@ -32,8 +32,8 @@ export default function StatsPage() {
             <div className="text-xs muted mb-3">Latency histogram</div>
             <div className="flex items-end gap-2 h-36">
               {(data.histogram ?? []).map((b: any) => (
-                <div key={b.label} className="flex-1 flex flex-col items-center gap-1">
-                  <div className="w-full bg-[var(--accent)] rounded-t" style={{ height: `${(b.count / maxHist) * 100}%` }} />
+                <div key={b.label} className="flex-1 h-full flex flex-col items-center justify-end gap-1">
+                  <div className="w-full rounded-t" style={{ height: `${Math.max(b.count ? 8 : 0, (b.count / maxHist) * 100)}%`, background: "var(--accent)" }} />
                   <div className="text-[10px] muted num">{b.label}</div>
                 </div>
               ))}
@@ -43,8 +43,8 @@ export default function StatsPage() {
             <div className="text-xs muted mb-3">Throughput over time</div>
             <div className="flex items-end gap-1 h-36">
               {(data.throughput ?? []).map((b: any) => (
-                <div key={b.t} className="flex-1 flex flex-col items-center gap-1">
-                  <div className="w-full bg-bid/80 rounded-t" style={{ height: `${(b.trades / maxThru) * 100}%`, background: "rgba(34,197,94,0.7)" }} />
+                <div key={b.t} className="flex-1 h-full flex flex-col items-center justify-end gap-1">
+                  <div className="w-full rounded-t" style={{ height: `${Math.max(b.trades ? 8 : 0, (b.trades / maxThru) * 100)}%`, background: "rgba(34,197,94,0.75)" }} />
                   <div className="text-[10px] muted num">{b.t}</div>
                 </div>
               ))}

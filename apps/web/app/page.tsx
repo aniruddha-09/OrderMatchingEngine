@@ -23,7 +23,7 @@ export default async function Home() {
           <Link href="/signup" className="px-3 py-1.5 rounded bg-[var(--accent)] text-white">Open account</Link>
         </div>
       </header>
-      <section className="px-6 py-16 grid lg:grid-cols-2 gap-10 items-center max-w-6xl mx-auto">
+      <section className="px-6 py-10 grid lg:grid-cols-2 gap-10 items-center max-w-6xl mx-auto">
         <div>
           <div className="text-xs tracking-[0.16em] muted uppercase">Simulated NSE venue</div>
           <h1 className="text-4xl md:text-5xl font-semibold mt-4 leading-tight">A price-time matching engine with a broker-grade terminal.</h1>

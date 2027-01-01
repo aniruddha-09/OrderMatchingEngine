@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ome
+      POSTGRES_PASSWORD: ome
+      POSTGRES_DB: ome
+    ports:
+      - "5432:5432"
+    volumes:
+      - ome_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ome"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://ome:ome@postgres:5432/ome
+      NEXTAUTH_SECRET: compose-dev-secret-change-me
+      NEXTAUTH_URL: http://localhost:3000
+      CRON_SECRET: compose-cron-secret
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    environment:
+      GATEWAY_PORT: 8080
+      GATEWAY_DATA: /data
+    ports:
+      - "8080:8080"
+    volumes:
+      - ome_gw:/data
+
+volumes:
+  ome_pg:
+  ome_gw:

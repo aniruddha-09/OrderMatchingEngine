@@ -162,10 +162,12 @@ export interface CommandResult {
 }
 
 export const DEFAULT_INSTRUMENTS: Instrument[] = [
-  { symbol: "AAPL", tickSize: 1, lotSize: 1 },
-  { symbol: "MSFT", tickSize: 1, lotSize: 1 },
-  { symbol: "NVDA", tickSize: 1, lotSize: 1 },
-  { symbol: "TSLA", tickSize: 1, lotSize: 1 },
-  { symbol: "INFY", tickSize: 1, lotSize: 1 },
-  { symbol: "RELIANCE", tickSize: 1, lotSize: 1 },
+  { symbol: "RELIANCE", tickSize: 5, lotSize: 1 },
+  { symbol: "TCS", tickSize: 5, lotSize: 1 },
+  { symbol: "HDFCBANK", tickSize: 5, lotSize: 1 },
+  { symbol: "INFY", tickSize: 5, lotSize: 1 },
+  { symbol: "ICICIBANK", tickSize: 5, lotSize: 1 },
+  { symbol: "SBIN", tickSize: 5, lotSize: 1 },
+  { symbol: "BHARTIARTL", tickSize: 5, lotSize: 1 },
+  { symbol: "ITC", tickSize: 5, lotSize: 1 },
 ];
